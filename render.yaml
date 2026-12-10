@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: tw-stock-broker-tracker
+    runtime: python
+    buildCommand: ""
+    startCommand: python3 server.py --host 0.0.0.0 --port $PORT
+    plan: free
+    autoDeploy: true
