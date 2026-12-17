@@ -1,1 +1,1 @@
-# Pure Python 3 standard library — no external dependencies required.
+flask>=3.0,<4.0
