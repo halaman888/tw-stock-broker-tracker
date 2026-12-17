@@ -218,6 +218,7 @@ function apiSearchStocks(query) {
   const q = String(query || '').trim().toLowerCase();
   if (!q) return [];
 
+  const tokens = q.split(/[\s,，、;；]+/).filter(Boolean);
   const scored = [];
   for (let i = 0; i < dir.stocks.length; i++) {
     const s = dir.stocks[i];
@@ -230,6 +231,14 @@ function apiSearchStocks(query) {
     else if (sname.indexOf(q) === 0) rank = 3;
     else if (sname.indexOf(q) >= 0) rank = 4;
     else if (sid.indexOf(q) >= 0) rank = 5;
+    else if (
+      tokens.length > 1 &&
+      tokens.every(function (t) {
+        return sid.indexOf(t) >= 0 || sname.indexOf(t) >= 0;
+      })
+    ) {
+      rank = 4;
+    }
 
     if (rank !== null) scored.push({ rank: rank, s: s });
   }
@@ -329,13 +338,13 @@ function apiQuery(payload) {
 
 function getDirectory_() {
   const cache = CacheService.getScriptCache();
-  let compactStocks = readChunkedCache_(cache, 'dir_stocks_v2');
+  let compactStocks = readChunkedCache_(cache, 'dir_stocks_v3');
   let compactBrokers = readChunkedCache_(cache, 'dir_brokers_v2');
 
   if (!compactStocks || !compactStocks.length) {
     compactStocks = fetchStockDirectoryOfficial_();
     if (compactStocks.length > 0) {
-      writeChunkedCache_(cache, 'dir_stocks_v2', compactStocks, 21600);
+      writeChunkedCache_(cache, 'dir_stocks_v3', compactStocks, 21600);
     }
   }
 
@@ -349,8 +358,28 @@ function getDirectory_() {
   return buildDirectoryIndex_(compactStocks, compactBrokers);
 }
 
+const GITHUB_DIR_URL =
+  'https://raw.githubusercontent.com/halaman888/tw-stock-broker-tracker/main/stock_directory.json';
+
 function fetchStockDirectoryOfficial_() {
   const byId = {};
+
+  // 1. 優先讀取專案內建之全台股完整目錄（上市 TWSE + 上櫃 TPEx + 興櫃，2,790+ 檔，免受海外連 TPEx 逾時影響）
+  try {
+    const ghResp = UrlFetchApp.fetch(GITHUB_DIR_URL, { headers: DEFAULT_UA, muteHttpExceptions: true });
+    if (ghResp.getResponseCode() === 200) {
+      const arr = JSON.parse(ghResp.getContentText('UTF-8'));
+      if (Array.isArray(arr) && arr.length > 500) {
+        return arr.map(function (r) {
+          return [r[0], r[1], r[2] || '', ''];
+        });
+      }
+    }
+  } catch (e) {
+    Logger.log('內建目錄讀取失敗，改用證交所/櫃買中心 OpenAPI: ' + e.message);
+  }
+
+  // 2. 備援：證交所 (TWSE) + 櫃買中心 (TPEx) OpenAPI
   const responses = UrlFetchApp.fetchAll([
     { url: TWSE_ALL_URL, headers: DEFAULT_UA, muteHttpExceptions: true },
     { url: TPEX_ALL_URL, headers: DEFAULT_UA, muteHttpExceptions: true },

@@ -18,10 +18,12 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from typing import Any
 
 TWSE_ALL_URL = "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"
 TPEX_ALL_URL = "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"
+BUNDLED_DIR_PATH = Path(__file__).resolve().parent / "stock_directory.json"
 EBROKER_MIRRORS = [
     "https://5850web.moneydj.com",
     "https://jdata.yuanta.com.tw",
@@ -103,7 +105,7 @@ def normalize_windows(raw_windows: Any = None, w3: Any = None, w4: Any = None) -
 
 
 class DirectoryCache:
-    """In-memory cache for official TWSE/TPEx stock directory and MoneyDJ broker directory."""
+    """In-memory cache for bundled + live TWSE/TPEx/Emerging stock directory and MoneyDJ broker directory."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -120,15 +122,33 @@ class DirectoryCache:
             if self.stocks and self.brokers and (now - self._loaded_at < 6 * 3600):
                 return
 
-            with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-                f_twse = pool.submit(self._fetch_json_safe, TWSE_ALL_URL)
-                f_tpex = pool.submit(self._fetch_json_safe, TPEX_ALL_URL)
-                f_brokers = pool.submit(self._fetch_brokers_safe)
-                twse_list = f_twse.result()
-                tpex_list = f_tpex.result()
-                broker_dict = f_brokers.result()
-
             by_id: dict[str, dict[str, Any]] = {}
+            # 1. Instant load from bundled TWSE + TPEx + Emerging directory (zero network timeout risk)
+            if BUNDLED_DIR_PATH.is_file():
+                try:
+                    bundled = json.loads(BUNDLED_DIR_PATH.read_text(encoding="utf-8"))
+                    for row in bundled:
+                        if isinstance(row, list) and len(row) >= 3:
+                            sid, sname, market = str(row[0]).strip(), str(row[1]).strip(), str(row[2]).strip()
+                            if sid and sname:
+                                by_id[sid] = {
+                                    "stock_id": sid,
+                                    "stock_name": sname,
+                                    "type": market,
+                                    "industry": "",
+                                }
+                except Exception:
+                    pass
+
+            # 2. Fetch broker list (and live stock updates only if bundled directory missing)
+            with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+                f_brokers = pool.submit(self._fetch_brokers_safe)
+                f_twse = pool.submit(self._fetch_json_safe, TWSE_ALL_URL, 5) if not by_id else None
+                f_tpex = pool.submit(self._fetch_json_safe, TPEX_ALL_URL, 5) if not by_id else None
+                broker_dict = f_brokers.result()
+                twse_list = f_twse.result() if f_twse else []
+                tpex_list = f_tpex.result() if f_tpex else []
+
             if isinstance(twse_list, list):
                 for row in twse_list:
                     sid = str(row.get("Code", "")).strip()
@@ -169,9 +189,9 @@ class DirectoryCache:
                 self._loaded_at = now
 
     @staticmethod
-    def _fetch_json_safe(url: str) -> Any:
+    def _fetch_json_safe(url: str, timeout: int = 8) -> Any:
         try:
-            return json.loads(http_get(url, timeout=12).decode("utf-8"))
+            return json.loads(http_get(url, timeout=timeout).decode("utf-8"))
         except Exception:
             return []
 
@@ -205,6 +225,7 @@ class DirectoryCache:
         q = query.strip().lower()
         if not q:
             return []
+        tokens = [t for t in re.split(r"[\s,，、;；]+", q) if t]
         scored: list[tuple[int, dict[str, Any]]] = []
         for s in self.stocks:
             sid_l = s["stock_id"].lower()
@@ -222,6 +243,8 @@ class DirectoryCache:
                 rank = 4
             elif q in sid_l:
                 rank = 5
+            elif len(tokens) > 1 and all(t in sid_l or t in sname_l for t in tokens):
+                rank = 1 if (sid_l in tokens and sname_l in tokens) else 4
             if rank is not None:
                 scored.append((rank, s))
         scored.sort(key=lambda item: (item[0], len(item[1]["stock_id"]), item[1]["stock_id"]))
