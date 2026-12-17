@@ -631,10 +631,18 @@
           .map((wVal) => {
             const k = String(wVal);
             const stat = wb.windows[k] || { net_lots: 0 };
+            const avgBuy = stat.avg_buy_price;
+            const avgText =
+              avgBuy !== null && avgBuy !== undefined ? `估均買 ${fmtPrice(avgBuy)}` : "估均買 —";
+            const avgTip =
+              avgBuy !== null && avgBuy !== undefined
+                ? `依區間各日買進張數 × 當日均價 (高+低+收)/3 加權估算：${fmtPrice(avgBuy)} 元`
+                : "區間內無買進紀錄";
             return `
               <div class="wc-metric-box">
                 <span class="wc-metric-label">${winLabel(wVal)}</span>
                 <span class="wc-metric-val num ${signClass(stat.net_lots)}">${fmtLots(stat.net_lots, true)} 張</span>
+                <span class="wc-metric-sub num" title="${escHtml(avgTip)}">${avgText}</span>
               </div>`;
           })
           .join("");
@@ -645,6 +653,7 @@
             <tr>
               <td class="left num">${escHtml(r.date)}</td>
               <td class="num">${fmtPrice(r.close)}</td>
+              <td class="num" style="color:var(--ink-secondary);">${fmtPrice(r.avg_price ?? r.close)}</td>
               <td class="num">${fmtLots(r.buy_lots)}</td>
               <td class="num">${fmtLots(r.sell_lots)}</td>
               <td class="num ${signClass(r.net_lots)}" style="font-weight:700;">${fmtLots(r.net_lots, true)}</td>
@@ -677,10 +686,11 @@
                 <thead>
                   <tr>
                     <th class="left">日期</th>
-                    <th>收盤價</th>
-                    <th>買進(張)</th>
-                    <th>賣出(張)</th>
-                    <th>買賣超(張)</th>
+                    <th>收盤</th>
+                    <th title="(最高+最低+收盤)/3">均價</th>
+                    <th>買進</th>
+                    <th>賣出</th>
+                    <th>買賣超</th>
                   </tr>
                 </thead>
                 <tbody>${dailyRows}</tbody>
@@ -692,7 +702,7 @@
 
     const windowsToRender = state.selectedWindow === "all" ? uniqueWinKeys : [state.selectedWindow];
     const top10Html = windowsToRender
-      .map((wKey) => renderTop10Block(d.windows[wKey], wKey, watchedNames))
+      .map((wKey) => renderTop10Block(d.windows[wKey], wKey, watchedNames, d.latest_close))
       .join("");
 
     const instRows = (d.recent_prices || [])
@@ -748,7 +758,7 @@
           <section>
             <div class="section-head">
               <h3>⭐ 特別關注分點追蹤</h3>
-              <span class="section-sub">單位：張 · 紅＝買超 / 綠＝賣超</span>
+              <span class="section-sub">單位：張 · 紅＝買超 / 綠＝賣超 · 估均買＝依每日買張與當日均價(高+低+收)/3加權估算</span>
             </div>
             ${
               watchCardsHtml
@@ -761,7 +771,7 @@
             <div class="section-head">
               <div>
                 <h3>Top 10 買超 / 賣超主力分點</h3>
-                <span class="section-sub">以淨買賣超張數排序；若出現特別關注分點將自動標記 ⭐</span>
+                <span class="section-sub">以淨買賣超張數排序；均買價為區間各日買張 × 當日均價加權估算；特別關注分點標記 ⭐</span>
               </div>
               <div class="seg-control" role="tablist" aria-label="統計期間切換">
                 ${[...uniqueWinKeys, "all"]
@@ -803,7 +813,7 @@
       </div>`;
   }
 
-  function renderTop10Block(winData, wKey, watchedNames) {
+  function renderTop10Block(winData, wKey, watchedNames, latestClose) {
     if (!winData) return "";
     const buyers = winData.buyers || [];
     const sellers = winData.sellers || [];
@@ -817,6 +827,21 @@
         .map((item, i) => {
           const isW = watchedNames.has(item.broker_name);
           const barPct = Math.max(6, Math.round((Math.abs(item.net_lots) / maxVal) * 100));
+          let avgCell = "";
+          if (side === "buy") {
+            const ap = item.avg_buy_price;
+            let tip = "尚無區間買進均價資料";
+            if (ap !== null && ap !== undefined) {
+              if (latestClose) {
+                const diffPct = ((latestClose - ap) / ap) * 100;
+                const diffStr = `${diffPct >= 0 ? "+" : ""}${diffPct.toFixed(2)}%`;
+                tip = `估算平均買進價 ${fmtPrice(ap)} 元（對照最新收盤 ${fmtPrice(latestClose)}：${diffStr}）`;
+              } else {
+                tip = `估算平均買進價 ${fmtPrice(ap)} 元`;
+              }
+            }
+            avgCell = `<td class="num avg-price-cell" title="${escHtml(tip)}">${ap !== null && ap !== undefined ? fmtPrice(ap) : "—"}</td>`;
+          }
           return `
             <tr class="${isW ? "is-watched" : ""}">
               <td class="center num" style="color:var(--ink-muted);">${i + 1}</td>
@@ -829,6 +854,7 @@
                 <span class="bar-bg ${side}" style="width:${barPct}%;"></span>
                 <span class="bar-val">${fmtLots(item.net_lots, true)}</span>
               </td>
+              ${avgCell}
               <td class="num" style="color:var(--ink-muted);">${escHtml(item.share_pct)}</td>
             </tr>`;
         })
@@ -855,6 +881,7 @@
                     <th>買進</th>
                     <th>賣出</th>
                     <th>買超(張)</th>
+                    <th title="依區間各日買進張數 × 當日均價 (高+低+收)/3 加權估算">均買價</th>
                     <th>佔比</th>
                   </tr>
                 </thead>
@@ -896,11 +923,18 @@
       const winKeys = getUniqueWindowKeys(d.window_days || state.activeWindows);
       parts.push(`# ${d.stock_name} (${d.stock_id}) 分點籌碼日報（分點最新日：${d.latest_broker_date}）`);
       parts.push(`- 收盤價：${fmtPrice(d.latest_close)} (${d.latest_spread > 0 ? "+" : ""}${fmtPrice(d.latest_spread)})｜成交量：${fmtLots(d.latest_volume_lots)} 張\n`);
-      parts.push(`## 特別關注分點`);
+      parts.push(`## 特別關注分點（張數 / 估算買均價）`);
       parts.push(`| 分點 | ${winKeys.map((k) => winShortLabel(k)).join(" | ")} |`);
       parts.push(`|---|${winKeys.map(() => "---:").join("|")}|`);
       for (const wb of d.watch_brokers || []) {
-        const vals = winKeys.map((k) => fmtLots(wb.windows[k]?.net_lots ?? 0, true)).join(" | ");
+        const vals = winKeys
+          .map((k) => {
+            const st = wb.windows[k] || {};
+            const n = fmtLots(st.net_lots ?? 0, true);
+            const ap = st.avg_buy_price !== null && st.avg_buy_price !== undefined ? ` (均買 ${fmtPrice(st.avg_buy_price)})` : "";
+            return `${n}${ap}`;
+          })
+          .join(" | ");
         parts.push(`| ${wb.name} (${wb.id}) | ${vals} |`);
       }
       parts.push("");
@@ -908,13 +942,14 @@
         const wd = d.windows[wKey];
         if (!wd) continue;
         parts.push(`## ${winLabel(wKey)} Top 10（${wd.start_date} ~ ${wd.end_date}）`);
-        parts.push(`| # | 買超分點 | 買超(張) | 賣超分點 | 賣超(張) |`);
-        parts.push(`|---:|---|---:|---|---:|`);
+        parts.push(`| # | 買超分點 | 買超(張) | 均買價 | 賣超分點 | 賣超(張) |`);
+        parts.push(`|---:|---|---:|---:|---|---:|`);
         for (let i = 0; i < 10; i++) {
           const b = wd.buyers[i];
           const s = wd.sellers[i];
+          const bAvg = b && b.avg_buy_price !== null && b.avg_buy_price !== undefined ? fmtPrice(b.avg_buy_price) : "-";
           parts.push(
-            `| ${i + 1} | ${b ? b.broker_name : "-"} | ${b ? fmtLots(b.net_lots, true) : "-"} | ${s ? s.broker_name : "-"} | ${s ? fmtLots(s.net_lots, true) : "-"} |`
+            `| ${i + 1} | ${b ? b.broker_name : "-"} | ${b ? fmtLots(b.net_lots, true) : "-"} | ${bAvg} | ${s ? s.broker_name : "-"} | ${s ? fmtLots(s.net_lots, true) : "-"} |`
           );
         }
         parts.push("");

@@ -42,6 +42,15 @@ DEFAULT_WATCH_BROKERS = [
 DEFAULT_CUSTOM_WINDOWS = (5, 10)
 
 
+_MIRROR_COUNTER = 0
+_MIRROR_LOCK = threading.Lock()
+FAST_EBROKER_MIRRORS = [
+    "https://5850web.moneydj.com",
+    "https://jdata.yuanta.com.tw",
+    "https://djinfo.cathaysec.com.tw",
+]
+
+
 def http_get(url: str, headers: dict[str, str] | None = None, timeout: int = 12) -> bytes:
     hdrs = {"User-Agent": USER_AGENT}
     if headers:
@@ -51,9 +60,18 @@ def http_get(url: str, headers: dict[str, str] | None = None, timeout: int = 12)
         return resp.read()
 
 
-def ebroker_get(path: str, timeout: int = 10, decode: str = "big5") -> str:
+def ebroker_get(path: str, timeout: int = 5, decode: str = "big5") -> str:
+    global _MIRROR_COUNTER
+    with _MIRROR_LOCK:
+        start_idx = _MIRROR_COUNTER % len(FAST_EBROKER_MIRRORS)
+        _MIRROR_COUNTER += 1
+    ordered = (
+        FAST_EBROKER_MIRRORS[start_idx:]
+        + FAST_EBROKER_MIRRORS[:start_idx]
+        + [m for m in EBROKER_MIRRORS if m not in FAST_EBROKER_MIRRORS]
+    )
     last_err: Exception | None = None
-    for base in EBROKER_MIRRORS:
+    for base in ordered:
         try:
             raw = http_get(f"{base}{path}", timeout=timeout)
             return raw.decode(decode, errors="ignore")
@@ -314,10 +332,12 @@ def parse_czkc1_kbar(text: str) -> list[dict[str, Any]]:
     if len(parts) < 6:
         return []
     dates = parts[0].split(",")
+    highs = parts[2].split(",")
+    lows = parts[3].split(",")
     closes = parts[4].split(",")
     vols = parts[5].split(",")
     rows: list[dict[str, Any]] = []
-    for d_raw, c_raw, v_raw in zip(dates, closes, vols):
+    for d_raw, h_raw, l_raw, c_raw, v_raw in zip(dates, highs, lows, closes, vols):
         d_raw = d_raw.strip()
         if not re.fullmatch(r"\d{4}/\d{2}/\d{2}", d_raw):
             continue
@@ -325,6 +345,14 @@ def parse_czkc1_kbar(text: str) -> list[dict[str, Any]]:
             close = float(c_raw)
         except ValueError:
             continue
+        try:
+            high = float(h_raw)
+            low = float(l_raw)
+            avg_price = round((high + low + close) / 3.0, 2)
+        except ValueError:
+            high = close
+            low = close
+            avg_price = close
         try:
             vol = float(v_raw)
         except ValueError:
@@ -334,7 +362,10 @@ def parse_czkc1_kbar(text: str) -> list[dict[str, Any]]:
         rows.append(
             {
                 "date": d_raw.replace("/", "-"),
+                "high": high,
+                "low": low,
                 "close": close,
+                "avg_price": avg_price,
                 "spread": spread,
                 "volume_lots": vol,
             }
@@ -360,6 +391,35 @@ def parse_institutional_html(html: str) -> dict[str, dict[str, int]]:
     return out
 
 
+def _extract_broker_link_ids(td_html: str) -> tuple[str, str]:
+    m = re.search(r"b=([^&\"'\s]+)&(?:amp;)?BHID=([^&\"'\s]+)", td_html, re.I)
+    if not m:
+        return "", ""
+    return decode_broker_id(m.group(1)), m.group(2).strip()
+
+
+def calc_weighted_avg_buy_price(
+    hmap: dict[str, dict[str, Any]],
+    w_dates: list[str],
+    price_map: dict[str, dict[str, Any]],
+) -> float | None:
+    """Compute volume-weighted estimated average buy price using daily typical price (H+L+C)/3."""
+    total_val = 0.0
+    total_lots = 0
+    for d in w_dates:
+        lots = hmap.get(d, {}).get("buy_lots", 0)
+        if lots > 0 and d in price_map:
+            p = price_map[d].get("avg_price")
+            if p is None:
+                p = price_map[d].get("close")
+            if p is not None:
+                total_val += lots * float(p)
+                total_lots += lots
+    if total_lots <= 0:
+        return None
+    return round(total_val / total_lots, 2)
+
+
 def fetch_ebroker_top10(
     stock_id: str, start_iso: str, end_iso: str
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -371,25 +431,35 @@ def fetch_ebroker_top10(
     buyers: list[dict[str, Any]] = []
     sellers: list[dict[str, Any]] = []
     for r in re.findall(r"<tr[^>]*>(.*?)</tr>", html, re.S | re.I):
+        raw_tds = re.findall(r"<td[^>]*>(.*?)</td>", r, re.S | re.I)
+        if len(raw_tds) != 10:
+            continue
         cells = [
             re.sub(r"<[^>]+>", "", c).replace("&nbsp;", " ").strip()
-            for c in re.findall(r"<td[^>]*>(.*?)</td>", r, re.S | re.I)
+            for c in raw_tds
         ]
-        if len(cells) != 10 or cells[0] == "買超券商":
+        if cells[0] == "買超券商":
             continue
         if cells[0] and len(buyers) < 10:
+            bid, bhid = _extract_broker_link_ids(raw_tds[0])
             buyers.append(
                 {
+                    "broker_id": bid,
+                    "bhid": bhid,
                     "broker_name": cells[0],
                     "buy_lots": parse_int(cells[1]),
                     "sell_lots": parse_int(cells[2]),
                     "net_lots": parse_int(cells[3]),
                     "share_pct": cells[4],
+                    "avg_buy_price": None,
                 }
             )
         if cells[5] and len(sellers) < 10:
+            bid, bhid = _extract_broker_link_ids(raw_tds[5])
             sellers.append(
                 {
+                    "broker_id": bid,
+                    "bhid": bhid,
                     "broker_name": cells[5],
                     "buy_lots": parse_int(cells[6]),
                     "sell_lots": parse_int(cells[7]),
@@ -536,10 +606,56 @@ def fetch_stock_report(
             except Exception:
                 watch_hist_map[bid] = []
 
+    # Batch 3: Fetch daily history for unique multi-day Top 10 buying brokers to compute weighted avg buy price
+    hist_map_by_id: dict[str, dict[str, dict[str, Any]]] = {
+        bid: {r["date"]: r for r in hist} for bid, hist in watch_hist_map.items()
+    }
+    extra_buyers: dict[str, str] = {}
+    for w in unique_wins:
+        w_dates = broker_dates[-w:]
+        if len(w_dates) <= 1:
+            continue
+        for buyer in windows_data[str(w)]["buyers"]:
+            bid = buyer.get("broker_id", "")
+            bhid = buyer.get("bhid", "")
+            if bid and bhid and bid not in hist_map_by_id and bid not in extra_buyers:
+                extra_buyers[bid] = bhid
+
+    if extra_buyers:
+        with concurrent.futures.ThreadPoolExecutor(
+            max_workers=min(10, len(extra_buyers))
+        ) as pool:
+            extra_futs = {
+                bid: pool.submit(
+                    fetch_ebroker_single_history, stock_id, bid, bhid, hist_start, hist_end
+                )
+                for bid, bhid in extra_buyers.items()
+            }
+            for bid, fut in extra_futs.items():
+                try:
+                    hist_map_by_id[bid] = {r["date"]: r for r in fut.result()}
+                except Exception:
+                    hist_map_by_id[bid] = {}
+
+    for w in unique_wins:
+        w_dates = broker_dates[-w:]
+        single_day_avg = (
+            price_map.get(w_dates[0], {}).get("avg_price") if len(w_dates) == 1 else None
+        )
+        for buyer in windows_data[str(w)]["buyers"]:
+            if len(w_dates) == 1:
+                buyer["avg_buy_price"] = (
+                    single_day_avg if buyer.get("buy_lots", 0) > 0 else None
+                )
+            else:
+                hmap = hist_map_by_id.get(buyer.get("broker_id", ""), {})
+                buyer["avg_buy_price"] = calc_weighted_avg_buy_price(
+                    hmap, w_dates, price_map
+                )
+
     watch_summary: list[dict[str, Any]] = []
     for wb in watch_brokers:
-        hist = watch_hist_map.get(wb["id"], [])
-        hmap = {r["date"]: r for r in hist}
+        hmap = hist_map_by_id.get(wb["id"], {})
         daily_hist = []
         for d in reversed(broker_dates[-10:]):
             rec = hmap.get(d, {"buy_lots": 0, "sell_lots": 0, "net_lots": 0})
@@ -550,6 +666,7 @@ def fetch_stock_report(
                     "sell_lots": rec["sell_lots"],
                     "net_lots": rec["net_lots"],
                     "close": price_map.get(d, {}).get("close"),
+                    "avg_price": price_map.get(d, {}).get("avg_price"),
                 }
             )
         w_stats: dict[str, Any] = {}
@@ -558,6 +675,7 @@ def fetch_stock_report(
             buy_sum = sum(hmap.get(d, {}).get("buy_lots", 0) for d in w_dates)
             sell_sum = sum(hmap.get(d, {}).get("sell_lots", 0) for d in w_dates)
             net_sum = sum(hmap.get(d, {}).get("net_lots", 0) for d in w_dates)
+            avg_buy_price = calc_weighted_avg_buy_price(hmap, w_dates, price_map)
             rank_info = None
             for idx, item in enumerate(windows_data[str(w)]["buyers"], start=1):
                 if item["broker_name"] == wb["name"]:
@@ -572,6 +690,7 @@ def fetch_stock_report(
                 "buy_lots": buy_sum,
                 "sell_lots": sell_sum,
                 "net_lots": net_sum,
+                "avg_buy_price": avg_buy_price,
                 "rank_info": rank_info,
             }
         watch_summary.append(

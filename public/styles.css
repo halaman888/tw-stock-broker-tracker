@@ -823,6 +823,18 @@ button, input {
   font-weight: 700;
 }
 
+.wc-metric-sub {
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+.avg-price-cell {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .wc-chart-wrap {
   background: var(--surface);
   border: 1px solid var(--border);

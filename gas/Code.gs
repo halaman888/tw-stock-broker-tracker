@@ -558,7 +558,7 @@ function fetchStockReport_(meta, watchBrokers, winList, force) {
     .sort()
     .join(',');
   const winKey = winList.join(',');
-  const cacheKey = 'stk_v3_' + stockId + '_' + brokerKey + '_' + winKey;
+  const cacheKey = 'stk_v4_' + stockId + '_' + brokerKey + '_' + winKey;
   const cache = CacheService.getScriptCache();
 
   if (!force) {
@@ -703,7 +703,7 @@ function fetchStockReport_(meta, watchBrokers, winList, force) {
     };
   }
 
-  const watchSummary = [];
+  const histMapById = {};
   for (let i = 0; i < watchBrokers.length; i++) {
     const wb = watchBrokers[i];
     const hist = parseSingleBrokerHtml_(batch2[uniqueWins.length + i].getContentText('Big5'));
@@ -711,6 +711,80 @@ function fetchStockReport_(meta, watchBrokers, winList, force) {
     hist.forEach(function (rec) {
       hmap[rec.date] = rec;
     });
+    histMapById[wb.id] = hmap;
+  }
+
+  // Batch 3: 平行抓取多日 Top 10 買超券商逐日明細以計算加權估算買均價
+  const extraBuyerList = [];
+  const extraSeen = {};
+  uniqueWins.forEach(function (w) {
+    const wDates = winDateLists[w];
+    if (wDates.length <= 1) return;
+    windowsData[String(w)].buyers.forEach(function (b) {
+      if (b.broker_id && b.bhid && !histMapById[b.broker_id] && !extraSeen[b.broker_id]) {
+        extraSeen[b.broker_id] = true;
+        extraBuyerList.push({ id: b.broker_id, bhid: b.bhid });
+      }
+    });
+  });
+
+  if (extraBuyerList.length > 0) {
+    const fastMirrors = EBROKER_MIRRORS.slice(0, 3);
+    const extraReqs = extraBuyerList.map(function (eb, idx) {
+      const mBase = fastMirrors[idx % fastMirrors.length] || mirrorBase;
+      return {
+        url:
+          mBase +
+          '/z/zc/zco/zco0/zco0.djhtm?A=' +
+          encodeURIComponent(stockId) +
+          '&BHID=' +
+          encodeURIComponent(eb.bhid) +
+          '&b=' +
+          encodeURIComponent(eb.id) +
+          '&C=1&D=' +
+          histStart +
+          '&E=' +
+          histEnd +
+          '&ver=V3',
+        headers: DEFAULT_UA,
+        muteHttpExceptions: true,
+      };
+    });
+    try {
+      const batch3 = UrlFetchApp.fetchAll(extraReqs);
+      for (let i = 0; i < extraBuyerList.length; i++) {
+        const eb = extraBuyerList[i];
+        const hmap = {};
+        if (batch3[i].getResponseCode() === 200) {
+          const hist = parseSingleBrokerHtml_(batch3[i].getContentText('Big5'));
+          hist.forEach(function (rec) {
+            hmap[rec.date] = rec;
+          });
+        }
+        histMapById[eb.id] = hmap;
+      }
+    } catch (e) {
+      Logger.log('Top 10 均買價批次抓取部分略過: ' + e.message);
+    }
+  }
+
+  uniqueWins.forEach(function (w) {
+    const wDates = winDateLists[w];
+    const singleAvg =
+      wDates.length === 1 && priceMap[wDates[0]] ? priceMap[wDates[0]].avg_price : null;
+    windowsData[String(w)].buyers.forEach(function (b) {
+      if (wDates.length === 1) {
+        b.avg_buy_price = b.buy_lots > 0 ? singleAvg : null;
+      } else {
+        b.avg_buy_price = calcWeightedAvgBuyPrice_(histMapById[b.broker_id] || {}, wDates, priceMap);
+      }
+    });
+  });
+
+  const watchSummary = [];
+  for (let i = 0; i < watchBrokers.length; i++) {
+    const wb = watchBrokers[i];
+    const hmap = histMapById[wb.id] || {};
 
     const dailyHist = brokerDates
       .slice(-10)
@@ -723,6 +797,7 @@ function fetchStockReport_(meta, watchBrokers, winList, force) {
           sell_lots: rec.sell_lots,
           net_lots: rec.net_lots,
           close: priceMap[d] ? priceMap[d].close : null,
+          avg_price: priceMap[d] ? priceMap[d].avg_price : null,
         };
       });
 
@@ -740,6 +815,8 @@ function fetchStockReport_(meta, watchBrokers, winList, force) {
           netSum += rec.net_lots;
         }
       });
+
+      const avgBuyPrice = calcWeightedAvgBuyPrice_(hmap, wDates, priceMap);
 
       let rankInfo = null;
       const buyers = windowsData[String(w)].buyers;
@@ -763,6 +840,7 @@ function fetchStockReport_(meta, watchBrokers, winList, force) {
         buy_lots: buySum,
         sell_lots: sellSum,
         net_lots: netSum,
+        avg_buy_price: avgBuyPrice,
         rank_info: rankInfo,
       };
     });
@@ -834,6 +912,8 @@ function parseCzkc1Kbar_(text) {
   const parts = String(text || '').trim().split(' ');
   if (parts.length < 6) return [];
   const dates = parts[0].split(',');
+  const highs = parts[2].split(',');
+  const lows = parts[3].split(',');
   const closes = parts[4].split(',');
   const vols = parts[5].split(',');
   const rows = [];
@@ -841,18 +921,50 @@ function parseCzkc1Kbar_(text) {
     const dRaw = dates[i].trim();
     if (!/^\d{4}\/\d{2}\/\d{2}$/.test(dRaw)) continue;
     const close = Number(closes[i]);
+    const high = Number(highs[i]);
+    const low = Number(lows[i]);
     const vol = Number(vols[i]);
     if (isNaN(close)) continue;
+    const avgPrice =
+      !isNaN(high) && !isNaN(low) ? Math.round(((high + low + close) / 3) * 100) / 100 : close;
     const prev = rows.length ? rows[rows.length - 1].close : null;
     const spread = prev !== null ? Math.round((close - prev) * 100) / 100 : null;
     rows.push({
       date: dRaw.replace(/\//g, '-'),
+      high: isNaN(high) ? close : high,
+      low: isNaN(low) ? close : low,
       close: close,
+      avg_price: avgPrice,
       spread: spread,
       volume_lots: isNaN(vol) ? 0 : vol,
     });
   }
   return rows;
+}
+
+function calcWeightedAvgBuyPrice_(hmap, wDates, priceMap) {
+  let totalVal = 0;
+  let totalLots = 0;
+  for (let i = 0; i < wDates.length; i++) {
+    const d = wDates[i];
+    const rec = hmap[d];
+    const lots = rec ? rec.buy_lots : 0;
+    if (lots > 0 && priceMap[d]) {
+      const p = priceMap[d].avg_price !== undefined ? priceMap[d].avg_price : priceMap[d].close;
+      if (p !== null && p !== undefined) {
+        totalVal += lots * Number(p);
+        totalLots += lots;
+      }
+    }
+  }
+  if (totalLots <= 0) return null;
+  return Math.round((totalVal / totalLots) * 100) / 100;
+}
+
+function extractBrokerLinkIds_(tdHtml) {
+  const m = String(tdHtml || '').match(/b=([^&"'\s]+)&(?:amp;)?BHID=([^&"'\s]+)/i);
+  if (!m) return { id: '', bhid: '' };
+  return { id: decodeBrokerId_(m[1]), bhid: m[2].trim() };
 }
 
 function parseInstitutionalHtml_(html) {
@@ -911,24 +1023,33 @@ function parseTop10Html_(html) {
   let trMatch;
 
   while ((trMatch = trRegex.exec(html)) !== null) {
+    const rawTds = [];
     const cells = [];
     let tdMatch;
     tdRegex.lastIndex = 0;
     while ((tdMatch = tdRegex.exec(trMatch[1])) !== null) {
+      rawTds.push(tdMatch[1]);
       cells.push(tdMatch[1].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim());
     }
     if (cells.length !== 10 || cells[0] === '買超券商') continue;
     if (cells[0] && buyers.length < 10) {
+      const bIds = extractBrokerLinkIds_(rawTds[0]);
       buyers.push({
+        broker_id: bIds.id,
+        bhid: bIds.bhid,
         broker_name: cells[0],
         buy_lots: parseIntSafe_(cells[1]),
         sell_lots: parseIntSafe_(cells[2]),
         net_lots: parseIntSafe_(cells[3]),
         share_pct: cells[4],
+        avg_buy_price: null,
       });
     }
     if (cells[5] && sellers.length < 10) {
+      const sIds = extractBrokerLinkIds_(rawTds[5]);
       sellers.push({
+        broker_id: sIds.id,
+        bhid: sIds.bhid,
         broker_name: cells[5],
         buy_lots: parseIntSafe_(cells[6]),
         sell_lots: parseIntSafe_(cells[7]),
@@ -1116,13 +1237,25 @@ function buildEmailHtml_(result) {
             ')</td>' +
             winArr
               .map(function (wVal) {
-                const v = (w[String(wVal)] && w[String(wVal)].net_lots) || 0;
+                const st = w[String(wVal)] || {};
+                const v = st.net_lots || 0;
+                const ap =
+                  st.avg_buy_price !== null && st.avg_buy_price !== undefined
+                    ? '<div style="font-size:11px;font-weight:400;color:#64748b;">均買 ' +
+                      Number(st.avg_buy_price).toLocaleString('en-US', {
+                        minimumFractionDigits: 1,
+                        maximumFractionDigits: 2,
+                      }) +
+                      '</div>'
+                    : '<div style="font-size:11px;font-weight:400;color:#94a3b8;">均買 —</div>';
                 return (
                   '<td style="padding:8px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:700;color:' +
                   colorForVal_(v) +
                   ';">' +
                   fmtLotsEmail_(v, true) +
-                  ' 張</td>'
+                  ' 張' +
+                  ap +
+                  '</td>'
                 );
               })
               .join('') +
@@ -1146,6 +1279,13 @@ function buildEmailHtml_(result) {
             const s = wd.sellers[i];
             const bBg = b && watchedSet[b.broker_name] ? 'background:#fff8e6;font-weight:700;' : '';
             const sBg = s && watchedSet[s.broker_name] ? 'background:#fff8e6;font-weight:700;' : '';
+            const bAvg =
+              b && b.avg_buy_price !== null && b.avg_buy_price !== undefined
+                ? Number(b.avg_buy_price).toLocaleString('en-US', {
+                    minimumFractionDigits: 1,
+                    maximumFractionDigits: 2,
+                  })
+                : '—';
             rowsHtml +=
               '<tr>' +
               '<td style="padding:6px;border-bottom:1px solid #f1f5f9;text-align:center;color:#64748b;">' +
@@ -1160,6 +1300,11 @@ function buildEmailHtml_(result) {
               bBg +
               '">' +
               (b ? fmtLotsEmail_(b.net_lots, true) : '-') +
+              '</td>' +
+              '<td style="padding:6px;border-bottom:1px solid #f1f5f9;text-align:right;color:#183642;font-weight:600;' +
+              bBg +
+              '">' +
+              bAvg +
               '</td>' +
               '<td style="padding:6px;border-bottom:1px solid #f1f5f9;border-left:1px solid #e2e8f0;' +
               sBg +
@@ -1187,6 +1332,7 @@ function buildEmailHtml_(result) {
             '<th style="padding:6px;border-bottom:1px solid #e2e8f0;">#</th>' +
             '<th style="padding:6px;border-bottom:1px solid #e2e8f0;text-align:left;color:#c92a2a;">買超分點</th>' +
             '<th style="padding:6px;border-bottom:1px solid #e2e8f0;text-align:right;color:#c92a2a;">買超(張)</th>' +
+            '<th style="padding:6px;border-bottom:1px solid #e2e8f0;text-align:right;color:#183642;">均買價</th>' +
             '<th style="padding:6px;border-bottom:1px solid #e2e8f0;border-left:1px solid #e2e8f0;text-align:left;color:#137a4b;">賣超分點</th>' +
             '<th style="padding:6px;border-bottom:1px solid #e2e8f0;text-align:right;color:#137a4b;">賣超(張)</th>' +
             '</tr></thead><tbody>' +
