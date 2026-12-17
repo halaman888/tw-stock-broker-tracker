@@ -428,6 +428,104 @@ button, input {
   border-color: var(--accent);
 }
 
+/* Custom window-days bar */
+.window-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.day-pill-fixed {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+  border: 1px solid var(--border);
+}
+
+.day-input-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.day-input {
+  width: 62px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 0.86rem;
+  text-align: center;
+  outline: none;
+}
+
+.day-input:focus {
+  background: var(--surface);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(24, 54, 66, 0.1);
+}
+
+.preset-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.preset-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.preset-btn:hover {
+  background: var(--accent-soft);
+  border-color: rgba(24, 54, 66, 0.25);
+  color: var(--accent);
+}
+
+.info-banner {
+  background: var(--accent-soft);
+  border: 1px solid rgba(24, 54, 66, 0.18);
+  color: var(--accent);
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  font-size: 0.84rem;
+  display: none;
+}
+
+.info-banner.show {
+  display: block;
+}
+
+.info-banner a {
+  color: var(--accent);
+  font-weight: 700;
+}
+
 /* Alert / error banner */
 .error-banner {
   background: var(--buy-soft);

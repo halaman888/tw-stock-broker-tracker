@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台股券商分點追蹤儀表板 — 多股一次更新</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f5f2;
+      --surface: #ffffff;
+      --surface-subtle: #f9faf8;
+      --surface-hover: #f1f3ef;
+      --border: #e3e6e0;
+      --border-strong: #cdd2c9;
+      --ink: #15191f;
+      --ink-secondary: #4a5360;
+      --ink-muted: #757f8d;
+      --buy: #c92a2a;
+      --buy-soft: #fff1f1;
+      --buy-bar: rgba(201, 42, 42, 0.16);
+      --sell: #137a4b;
+      --sell-soft: #eefbf4;
+      --sell-bar: rgba(19, 122, 75, 0.16);
+      --watch-bg: #fff8e6;
+      --watch-border: #e8c97a;
+      --watch-text: #8f5600;
+      --accent: #183642;
+      --accent-hover: #244d5e;
+      --accent-soft: #eaf1f4;
+      --shadow-sm: 0 2px 8px rgba(17, 24, 39, 0.05), 0 1px 2px rgba(17, 24, 39, 0.03);
+      --shadow-md: 0 10px 28px rgba(17, 24, 39, 0.09), 0 2px 6px rgba(17, 24, 39, 0.04);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --font-sans: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+      font-family: var(--font-sans); font-size: 14px; line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font-family: inherit; font-size: inherit; }
+    .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+    .txt-buy { color: var(--buy); }
+    .txt-sell { color: var(--sell); }
+    .txt-flat { color: var(--ink-muted); }
+
+    .app-header { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 40; }
+    .header-inner { max-width: 1320px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: -0.015em; }
+    .brand-sub { font-size: 0.82rem; color: var(--ink-muted); }
+    .header-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .status-tag { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; background: var(--surface-subtle); border: 1px solid var(--border); font-size: 0.78rem; color: var(--ink-secondary); }
+
+    .app-main { max-width: 1320px; margin: 0 auto; padding: 20px 24px 64px; display: flex; flex-direction: column; gap: 20px; }
+    .control-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+    .control-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .input-group { flex: 1 1 540px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+    .field-label { font-size: 0.82rem; font-weight: 600; color: var(--ink-secondary); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .field-hint { font-weight: 400; color: var(--ink-muted); font-size: 0.78rem; }
+
+    .stock-input-shell { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 44px; padding: 6px 10px; background: var(--surface-subtle); border: 1px solid var(--border-strong); border-radius: var(--radius-md); transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+    .stock-input-shell:focus-within { background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 3px rgba(24, 54, 66, 0.1); }
+    .chip-list { display: contents; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 10px; border-radius: 6px; font-size: 0.84rem; font-weight: 500; background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(24, 54, 66, 0.14); }
+    .chip .chip-code { font-family: var(--font-mono); font-size: 0.78rem; opacity: 0.78; }
+    .chip-watch { background: var(--watch-bg); color: var(--watch-text); border-color: var(--watch-border); }
+    .chip-remove { appearance: none; border: none; background: transparent; color: inherit; cursor: pointer; padding: 0 2px; font-size: 1rem; line-height: 1; opacity: 0.65; border-radius: 4px; }
+    .chip-remove:hover { opacity: 1; background: rgba(0,0,0,0.06); }
+    .text-input { flex: 1 1 200px; min-width: 140px; border: none; outline: none; background: transparent; color: var(--ink); padding: 4px 2px; font-size: 0.92rem; }
+    .text-input::placeholder { color: var(--ink-muted); }
+
+    .autocomplete-menu { position: absolute; left: 0; right: 0; top: calc(100% + 6px); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-md); max-height: 260px; overflow-y: auto; z-index: 60; display: none; }
+    .autocomplete-menu.open { display: block; }
+    .ac-item { padding: 9px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; border-bottom: 1px solid var(--surface-hover); }
+    .ac-item:last-child { border-bottom: none; }
+    .ac-item:hover, .ac-item.active { background: var(--surface-hover); }
+    .ac-main { display: flex; align-items: center; gap: 10px; }
+    .ac-code { font-family: var(--font-mono); font-weight: 600; color: var(--accent); min-width: 48px; }
+    .ac-name { font-weight: 500; color: var(--ink); }
+    .ac-meta { font-size: 0.76rem; color: var(--ink-muted); }
+
+    .action-group { display: flex; align-items: flex-end; gap: 8px; padding-top: 24px; flex-wrap: wrap; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 44px; padding: 0 18px; border-radius: var(--radius-md); border: 1px solid transparent; font-weight: 600; font-size: 0.9rem; cursor: pointer; white-space: nowrap; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn-secondary:hover:not(:disabled) { background: var(--surface-hover); }
+    .btn-sm { height: 32px; padding: 0 12px; font-size: 0.8rem; border-radius: var(--radius-sm); }
+
+    .broker-bar, .window-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--border); }
+    .broker-bar-label { font-size: 0.82rem; font-weight: 600; color: var(--ink-secondary); white-space: nowrap; }
+    .broker-add-wrap { position: relative; width: 210px; }
+    .broker-input { width: 100%; height: 32px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-subtle); font-size: 0.82rem; color: var(--ink); outline: none; }
+    .broker-input:focus { background: var(--surface); border-color: var(--accent); }
+
+    .day-pill-fixed { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; background: var(--surface-subtle); color: var(--ink-secondary); border: 1px solid var(--border); }
+    .day-input-wrap { display: inline-flex; align-items: center; gap: 5px; font-size: 0.82rem; font-weight: 600; color: var(--ink-secondary); }
+    .day-input { width: 62px; height: 32px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-subtle); color: var(--ink); font-family: var(--font-mono); font-weight: 600; font-size: 0.86rem; text-align: center; outline: none; }
+    .day-input:focus { background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 2px rgba(24,54,66,0.1); }
+    .preset-group { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; flex-wrap: wrap; }
+    .preset-btn { appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--ink-secondary); font-size: 0.76rem; font-weight: 600; padding: 4px 9px; border-radius: 999px; cursor: pointer; }
+    .preset-btn:hover { background: var(--accent-soft); border-color: rgba(24,54,66,0.25); color: var(--accent); }
+
+    .error-banner { background: var(--buy-soft); border: 1px solid rgba(201, 42, 42, 0.25); color: var(--buy); padding: 10px 14px; border-radius: var(--radius-md); font-size: 0.86rem; display: none; }
+    .error-banner.show { display: block; }
+
+    .overview-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+    .stock-tab-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px 16px; cursor: pointer; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+    .stock-tab-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+    .stock-tab-card.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(24, 54, 66, 0.12), var(--shadow-sm); }
+    .stc-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .stc-title { display: flex; align-items: baseline; gap: 7px; }
+    .stc-name { font-size: 1.04rem; font-weight: 700; color: var(--ink); }
+    .stc-code { font-family: var(--font-mono); font-size: 0.84rem; color: var(--ink-muted); }
+    .stc-price-wrap { text-align: right; }
+    .stc-price { font-size: 1.08rem; font-weight: 700; }
+    .stc-change { font-size: 0.78rem; margin-left: 5px; font-weight: 600; }
+    .stc-meta { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--ink-muted); }
+    .stc-watch-grid { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid var(--border); }
+    .stc-watch-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.78rem; }
+    .stc-watch-name { color: var(--watch-text); font-weight: 600; }
+    .stc-watch-vals { display: flex; gap: 10px; }
+
+    .stock-detail { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden; }
+    .detail-header { padding: 18px 22px; border-bottom: 1px solid var(--border); background: var(--surface-subtle); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .dh-left { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+    .dh-left h2 { margin: 0; font-size: 1.32rem; font-weight: 700; }
+    .dh-badge { font-size: 0.76rem; padding: 2px 8px; border-radius: 4px; background: var(--surface); border: 1px solid var(--border); color: var(--ink-secondary); }
+    .dh-right { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .dh-kpi { display: flex; flex-direction: column; align-items: flex-end; }
+    .dh-kpi-label { font-size: 0.72rem; color: var(--ink-muted); }
+    .dh-kpi-val { font-size: 1.05rem; font-weight: 700; }
+
+    .detail-body { padding: 22px; display: flex; flex-direction: column; gap: 28px; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .section-head h3 { margin: 0; font-size: 1rem; font-weight: 700; }
+    .section-sub { font-size: 0.8rem; color: var(--ink-muted); }
+
+    .watch-cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px; }
+    .watch-card { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-subtle); padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .wc-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .wc-name { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.98rem; }
+    .wc-id { font-family: var(--font-mono); font-size: 0.78rem; color: var(--watch-text); background: var(--watch-bg); border: 1px solid var(--watch-border); padding: 1px 7px; border-radius: 4px; }
+    .wc-rank-pill { font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 4px; }
+    .wc-rank-buy { background: var(--buy-soft); color: var(--buy); }
+    .wc-rank-sell { background: var(--sell-soft); color: var(--sell); }
+    .wc-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .wc-metric-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+    .wc-metric-label { font-size: 0.72rem; color: var(--ink-muted); }
+    .wc-metric-val { font-size: 0.96rem; font-weight: 700; }
+    .wc-chart-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px 6px; }
+    .wc-chart-title { display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--ink-muted); margin-bottom: 6px; }
+    .wc-svg { width: 100%; height: 132px; display: block; }
+    .wc-details-toggle { appearance: none; border: none; background: transparent; color: var(--accent); font-size: 0.8rem; font-weight: 600; cursor: pointer; padding: 0; align-self: flex-start; }
+    .wc-details-toggle:hover { text-decoration: underline; }
+    .wc-daily-table-wrap { display: none; overflow-x: auto; }
+    .wc-daily-table-wrap.open { display: block; }
+
+    .seg-control { display: inline-flex; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 3px; gap: 2px; flex-wrap: wrap; }
+    .seg-btn { appearance: none; border: none; background: transparent; color: var(--ink-secondary); font-size: 0.82rem; font-weight: 600; padding: 5px 12px; border-radius: 4px; cursor: pointer; }
+    .seg-btn.active { background: var(--accent); color: #ffffff; }
+
+    .top10-block { display: flex; flex-direction: column; gap: 10px; }
+    .top10-block + .top10-block { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--border); }
+    .top10-block-title { font-size: 0.88rem; font-weight: 700; color: var(--ink-secondary); display: flex; align-items: center; gap: 8px; }
+    .top10-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .rank-panel { border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; background: var(--surface); }
+    .rank-panel-head { padding: 10px 14px; font-size: 0.84rem; font-weight: 700; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+    .rank-panel-head.buy { background: var(--buy-soft); color: var(--buy); }
+    .rank-panel-head.sell { background: var(--sell-soft); color: var(--sell); }
+
+    .data-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    .data-table th { font-weight: 600; font-size: 0.75rem; color: var(--ink-muted); text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--border); background: var(--surface-subtle); white-space: nowrap; }
+    .data-table th.left, .data-table td.left { text-align: left; }
+    .data-table th.center, .data-table td.center { text-align: center; }
+    .data-table td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--surface-hover); white-space: nowrap; }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tbody tr:hover { background: var(--surface-subtle); }
+    .data-table tbody tr.is-watched { background: var(--watch-bg); }
+    .watch-star { display: inline-block; font-size: 0.7rem; font-weight: 700; color: var(--watch-text); background: #fde68a; padding: 1px 5px; border-radius: 3px; margin-left: 5px; vertical-align: middle; }
+    .net-cell { position: relative; font-weight: 700; }
+    .bar-bg { position: absolute; top: 3px; bottom: 3px; right: 4px; border-radius: 3px; pointer-events: none; }
+    .bar-bg.buy { background: var(--buy-bar); }
+    .bar-bg.sell { background: var(--sell-bar); }
+    .bar-val { position: relative; z-index: 1; }
+    .table-scroll { overflow-x: auto; }
+
+    .loading-state, .empty-state { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 48px 24px; text-align: center; color: var(--ink-secondary); }
+    .spinner { width: 24px; height: 24px; border: 2.5px solid var(--border-strong); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; vertical-align: middle; }
+    .btn .spinner { width: 15px; height: 15px; border-width: 2px; border-color: rgba(255,255,255,0.35); border-top-color: #ffffff; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .toast { position: fixed; bottom: 24px; right: 24px; background: var(--ink); color: #ffffff; padding: 10px 16px; border-radius: var(--radius-md); font-size: 0.85rem; box-shadow: var(--shadow-md); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; z-index: 100; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 960px) { .top10-grid, .watch-cards-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) {
+      .header-inner, .app-main { padding-left: 14px; padding-right: 14px; }
+      .action-group { padding-top: 0; width: 100%; }
+      .action-group .btn-primary { flex: 1; }
+      .wc-metrics { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <h1>台股券商分點追蹤</h1>
+        <span class="brand-sub">多股一次批次更新 · 1 / 3 日固定 + 自訂天數區間</span>
+      </div>
+      <div class="header-meta">
+        <span id="lastUpdatedTag" class="status-tag">載入中…</span>
+        <button id="shareLinkBtn" type="button" class="btn btn-secondary btn-sm">複製分享連結</button>
+        <button id="copyMarkdownBtn" type="button" class="btn btn-secondary btn-sm">複製 Markdown 報告</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <section class="control-panel">
+      <div class="control-row">
+        <div class="input-group">
+          <label class="field-label" for="stockInput">
+            <span>追蹤股票清單（可輸入中文名稱或代號，逗號／空白分隔可一次新增多檔）</span>
+            <span class="field-hint">例：健策、定穎、2330</span>
+          </label>
+          <div class="stock-input-shell">
+            <div class="chip-list" id="stockChips"></div>
+            <input id="stockInput" type="text" class="text-input" placeholder="輸入股票名稱或代號後按 Enter，或直接貼上「健策 定穎」…" autocomplete="off" />
+            <div id="stockAutocomplete" class="autocomplete-menu" role="listbox"></div>
+          </div>
+        </div>
+        <div class="action-group">
+          <button id="updateAllBtn" type="button" class="btn btn-primary">一次更新全部</button>
+          <button id="forceRefreshBtn" type="button" class="btn btn-secondary">強制重抓</button>
+        </div>
+      </div>
+
+      <div class="broker-bar">
+        <span class="broker-bar-label">⭐ 特別關注分點：</span>
+        <div class="chip-list" id="brokerChips"></div>
+        <div class="broker-add-wrap">
+          <input id="brokerInput" type="text" class="broker-input" placeholder="+ 新增關注分點 (如 凱基台北)" autocomplete="off" />
+          <div id="brokerAutocomplete" class="autocomplete-menu" role="listbox"></div>
+        </div>
+      </div>
+
+      <div class="window-bar">
+        <span class="broker-bar-label">📊 統計區間：</span>
+        <span class="day-pill-fixed num">固定 1 日</span>
+        <span class="day-pill-fixed num">固定 3 日</span>
+        <label class="day-input-wrap" for="customW3Input">
+          <span>自訂區間 A</span>
+          <input id="customW3Input" type="number" min="1" max="120" value="5" class="day-input" />
+          <span>日</span>
+        </label>
+        <label class="day-input-wrap" for="customW4Input">
+          <span>自訂區間 B</span>
+          <input id="customW4Input" type="number" min="1" max="120" value="10" class="day-input" />
+          <span>日</span>
+        </label>
+        <div class="preset-group">
+          <span class="field-hint">快選：</span>
+          <button type="button" class="preset-btn" data-preset="5,10">5 / 10 日</button>
+          <button type="button" class="preset-btn" data-preset="10,20">10 / 20 日</button>
+          <button type="button" class="preset-btn" data-preset="20,60">20 / 60 日</button>
+        </div>
+      </div>
+
+      <div id="errorBanner" class="error-banner" role="alert"></div>
+    </section>
+
+    <section id="overviewStrip" class="overview-strip"></section>
+    <section id="detailContainer" aria-live="polite"></section>
+  </main>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    const INITIAL_CFG = <?!= initialConfigJson ?>;
+
+    (() => {
+      const STORAGE_KEY_STOCKS = 'tw_gas_broker_stocks_v2';
+      const STORAGE_KEY_BROKERS = 'tw_gas_broker_watch_v2';
+      const STORAGE_KEY_WINDOWS = 'tw_gas_broker_windows_v1';
+
+      function clampDays(v, fb) {
+        const n = parseInt(v, 10);
+        return isNaN(n) ? fb : Math.max(1, Math.min(120, n));
+      }
+
+      function parseList(str) {
+        return String(str || '').split(/[,，、\s;；\n]+/).map((s) => s.trim()).filter(Boolean);
+      }
+
+      function loadJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return JSON.parse(JSON.stringify(fallback));
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(fallback)) {
+            return Array.isArray(parsed) && parsed.length ? parsed : JSON.parse(JSON.stringify(fallback));
+          }
+          return parsed && typeof parsed === 'object' ? parsed : JSON.parse(JSON.stringify(fallback));
+        } catch {
+          return JSON.parse(JSON.stringify(fallback));
+        }
+      }
+
+      const defaultStockObjs = (INITIAL_CFG.defaultStocks || ['健策', '定穎']).map((q) => ({
+        stock_id: /^\d{4,6}[A-Za-z]?$/.test(q) ? q : '',
+        stock_name: q,
+        query: q,
+      }));
+      const urlStocks = parseList(INITIAL_CFG.urlStocks).map((q) => ({
+        stock_id: /^\d{4,6}[A-Za-z]?$/.test(q) ? q : '',
+        stock_name: q,
+        query: q,
+      }));
+      const urlBrokers = parseList(INITIAL_CFG.urlBrokers).map((b) => ({ id: b, bhid: '', name: b }));
+      const savedW = loadJson(STORAGE_KEY_WINDOWS, {
+        w3: INITIAL_CFG.defaultW3 || 5,
+        w4: INITIAL_CFG.defaultW4 || 10,
+      });
+
+      const state = {
+        stocks: urlStocks.length ? urlStocks : loadJson(STORAGE_KEY_STOCKS, defaultStockObjs),
+        brokers: urlBrokers.length ? urlBrokers : loadJson(STORAGE_KEY_BROKERS, INITIAL_CFG.defaultBrokers || []),
+        w3: INITIAL_CFG.urlW3 ? clampDays(INITIAL_CFG.urlW3, 5) : clampDays(savedW.w3, 5),
+        w4: INITIAL_CFG.urlW4 ? clampDays(INITIAL_CFG.urlW4, 10) : clampDays(savedW.w4, 10),
+        activeWindows: [1, 3, 5, 10],
+        dataById: {},
+        orderedIds: [],
+        selectedStockId: null,
+        selectedWindow: '1',
+        loading: false,
+        updatedAt: null,
+      };
+      state.activeWindows = [1, 3, state.w3, state.w4];
+
+      const stockChipsEl = document.getElementById('stockChips');
+      const stockInputEl = document.getElementById('stockInput');
+      const stockAcEl = document.getElementById('stockAutocomplete');
+      const brokerChipsEl = document.getElementById('brokerChips');
+      const brokerInputEl = document.getElementById('brokerInput');
+      const brokerAcEl = document.getElementById('brokerAutocomplete');
+      const customW3El = document.getElementById('customW3Input');
+      const customW4El = document.getElementById('customW4Input');
+      const updateAllBtn = document.getElementById('updateAllBtn');
+      const forceRefreshBtn = document.getElementById('forceRefreshBtn');
+      const shareLinkBtn = document.getElementById('shareLinkBtn');
+      const copyMarkdownBtn = document.getElementById('copyMarkdownBtn');
+      const lastUpdatedTag = document.getElementById('lastUpdatedTag');
+      const errorBannerEl = document.getElementById('errorBanner');
+      const overviewStripEl = document.getElementById('overviewStrip');
+      const detailContainerEl = document.getElementById('detailContainer');
+      const toastEl = document.getElementById('toast');
+
+      function getUniqueWindowKeys(arr) {
+        const out = [];
+        (arr || state.activeWindows).forEach((w) => {
+          const k = String(w);
+          if (!out.includes(k)) out.push(k);
+        });
+        return out;
+      }
+
+      function winLabel(w) { return Number(w) === 1 ? '今日 (1日)' : `近 ${Number(w)} 日`; }
+      function winShort(w) { return `${Number(w)}日`; }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY_STOCKS, JSON.stringify(state.stocks));
+          localStorage.setItem(STORAGE_KEY_BROKERS, JSON.stringify(state.brokers));
+          localStorage.setItem(STORAGE_KEY_WINDOWS, JSON.stringify({ w3: state.w3, w4: state.w4 }));
+        } catch {}
+      }
+
+      function syncWindowInputs() {
+        customW3El.value = String(state.w3);
+        customW4El.value = String(state.w4);
+      }
+
+      function readWindowInputs() {
+        state.w3 = clampDays(customW3El.value, 5);
+        state.w4 = clampDays(customW4El.value, 10);
+        syncWindowInputs();
+        state.activeWindows = [1, 3, state.w3, state.w4];
+        saveState();
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
+      }
+
+      function escHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function fmtLots(val, signed) {
+        if (val === null || val === undefined || isNaN(val)) return '待更新';
+        const isInt = Math.abs(val - Math.round(val)) < 1e-6;
+        const absStr = isInt
+          ? Math.abs(Math.round(val)).toLocaleString('en-US')
+          : Math.abs(val).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+        if (val === 0) return '0';
+        if (!signed) return val < 0 ? '-' + absStr : absStr;
+        return val > 0 ? '+' + absStr : '-' + absStr;
+      }
+
+      function fmtPrice(val) {
+        if (val === null || val === undefined) return '-';
+        const hasDec = Math.abs(val - Math.round(val)) > 1e-6;
+        return val.toLocaleString('en-US', { minimumFractionDigits: hasDec ? 1 : 0, maximumFractionDigits: 2 });
+      }
+
+      function signClass(val) {
+        if (val === null || val === undefined || val === 0) return 'txt-flat';
+        return val > 0 ? 'txt-buy' : 'txt-sell';
+      }
+
+      function callGas(fnName, arg) {
+        return new Promise((resolve, reject) => {
+          google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler((err) => reject(new Error(err && err.message ? err.message : String(err))))
+            [fnName](arg);
+        });
+      }
+
+      function renderStockChips() {
+        stockChipsEl.innerHTML = state.stocks.map((s, idx) => `
+          <span class="chip">
+            <span>${escHtml(s.stock_name || s.query)}</span>
+            ${s.stock_id ? `<span class="chip-code">${escHtml(s.stock_id)}</span>` : ''}
+            <button type="button" class="chip-remove" data-remove-stock="${idx}">&times;</button>
+          </span>`).join('');
+      }
+
+      function renderBrokerChips() {
+        brokerChipsEl.innerHTML = state.brokers.map((b, idx) => `
+          <span class="chip chip-watch">
+            <span>${escHtml(b.name)}</span>
+            <span class="chip-code">${escHtml(b.id)}</span>
+            <button type="button" class="chip-remove" data-remove-broker="${idx}">&times;</button>
+          </span>`).join('');
+      }
+
+      function addStockTokensFromInput() {
+        const parts = parseList(stockInputEl.value);
+        if (!parts.length) return false;
+        let added = false;
+        parts.forEach((p) => {
+          const exists = state.stocks.some((s) => s.stock_id === p || s.stock_name === p || s.query === p);
+          if (!exists) {
+            state.stocks.push({ stock_id: '', stock_name: p, query: p });
+            added = true;
+          }
+        });
+        stockInputEl.value = '';
+        closeMenu(stockAcEl);
+        if (added) { saveState(); renderStockChips(); }
+        return added;
+      }
+
+      function closeMenu(menuEl) { menuEl.classList.remove('open'); menuEl.innerHTML = ''; }
+
+      function setupAutocomplete(inputEl, menuEl, gasFn, renderItem, onSelect) {
+        let timer = null, items = [], activeIdx = -1;
+        function highlight() { menuEl.querySelectorAll('.ac-item').forEach((n, i) => n.classList.toggle('active', i === activeIdx)); }
+
+        inputEl.addEventListener('input', () => {
+          const q = inputEl.value.trim();
+          clearTimeout(timer);
+          if (!q || /[,，、\s;；]/.test(q)) { closeMenu(menuEl); return; }
+          timer = setTimeout(async () => {
+            try {
+              items = (await callGas(gasFn, q)) || [];
+              activeIdx = -1;
+              if (!items.length) { closeMenu(menuEl); return; }
+              menuEl.innerHTML = items.map((it, idx) => renderItem(it, idx)).join('');
+              menuEl.classList.add('open');
+            } catch { closeMenu(menuEl); }
+          }, 220);
+        });
+
+        inputEl.addEventListener('keydown', (e) => {
+          const isOpen = menuEl.classList.contains('open') && items.length > 0;
+          if (e.key === 'ArrowDown' && isOpen) { e.preventDefault(); activeIdx = (activeIdx + 1) % items.length; highlight(); }
+          else if (e.key === 'ArrowUp' && isOpen) { e.preventDefault(); activeIdx = (activeIdx - 1 + items.length) % items.length; highlight(); }
+          else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (isOpen && activeIdx >= 0) onSelect(items[activeIdx]);
+            else if (inputEl === stockInputEl) { addStockTokensFromInput(); if (state.stocks.length) runBatchUpdate(false); }
+            else if (isOpen && items.length) onSelect(items[0]);
+          } else if (e.key === 'Escape') closeMenu(menuEl);
+          else if (e.key === 'Backspace' && inputEl === stockInputEl && !inputEl.value && state.stocks.length) {
+            state.stocks.pop(); saveState(); renderStockChips();
+          }
+        });
+
+        menuEl.addEventListener('mousedown', (e) => {
+          const el = e.target.closest('.ac-item');
+          if (!el) return;
+          e.preventDefault();
+          const idx = Number(el.dataset.idx);
+          if (items[idx]) onSelect(items[idx]);
+        });
+
+        document.addEventListener('click', (e) => { if (!menuEl.contains(e.target) && e.target !== inputEl) closeMenu(menuEl); });
+      }
+
+      async function runBatchUpdate(force) {
+        readWindowInputs();
+        addStockTokensFromInput();
+        if (!state.stocks.length) { showError('請先輸入至少一檔股票名稱或代號（例：健策、定穎）。'); return; }
+        hideError();
+        state.loading = true;
+        updateAllBtn.disabled = true;
+        forceRefreshBtn.disabled = true;
+        updateAllBtn.innerHTML = '<span class="spinner"></span> 更新中…';
+
+        if (!state.orderedIds.length) {
+          detailContainerEl.innerHTML = `<div class="loading-state"><div class="spinner"></div><p style="margin:12px 0 0;font-weight:600;">正在抓取 ${state.stocks.length} 檔股票的最新分點與三大法人籌碼…</p></div>`;
+        }
+
+        try {
+          const payload = await callGas('apiQuery', {
+            stocks: state.stocks.map((s) => s.stock_id || s.stock_name || s.query),
+            watch_brokers: state.brokers,
+            w3: state.w3,
+            w4: state.w4,
+            force: Boolean(force),
+          });
+
+          if (Array.isArray(payload.window_days) && payload.window_days.length >= 4) {
+            state.activeWindows = payload.window_days;
+            state.w3 = payload.window_days[2];
+            state.w4 = payload.window_days[3];
+            syncWindowInputs();
+          }
+
+          if (payload.stocks && payload.stocks.length) {
+            state.dataById = {};
+            state.orderedIds = [];
+            payload.stocks.forEach((s) => {
+              state.dataById[s.stock_id] = s;
+              state.orderedIds.push(s.stock_id);
+            });
+            state.stocks = payload.stocks.map((s) => ({ stock_id: s.stock_id, stock_name: s.stock_name }));
+            if (payload.watch_brokers && payload.watch_brokers.length) state.brokers = payload.watch_brokers;
+            saveState();
+            renderStockChips();
+            renderBrokerChips();
+          }
+          if (payload.errors && payload.errors.length) showError(payload.errors.map((e) => e.message).join('；'));
+
+          const validKeys = getUniqueWindowKeys(state.activeWindows);
+          if (state.selectedWindow !== 'all' && !validKeys.includes(state.selectedWindow)) {
+            state.selectedWindow = validKeys[0] || '1';
+          }
+
+          state.updatedAt = payload.updated_at_tw;
+          lastUpdatedTag.textContent = `更新時間：${state.updatedAt} (台灣時間)`;
+          if (!state.selectedStockId || !state.dataById[state.selectedStockId]) {
+            state.selectedStockId = state.orderedIds[0] || null;
+          }
+          renderOverviewStrip();
+          renderStockDetail();
+          showToast(`已更新 ${state.orderedIds.length} 檔股票分點資料`);
+        } catch (err) {
+          showError('查詢失敗：' + err.message);
+        } finally {
+          state.loading = false;
+          updateAllBtn.disabled = false;
+          forceRefreshBtn.disabled = false;
+          updateAllBtn.textContent = '一次更新全部';
+        }
+      }
+
+      function showError(msg) { errorBannerEl.textContent = msg; errorBannerEl.classList.add('show'); }
+      function hideError() { errorBannerEl.textContent = ''; errorBannerEl.classList.remove('show'); }
+
+      function renderOverviewStrip() {
+        overviewStripEl.innerHTML = state.orderedIds.map((sid) => {
+          const d = state.dataById[sid];
+          const active = sid === state.selectedStockId ? 'active' : '';
+          const winArr = d.window_days || state.activeWindows;
+          const k1 = String(winArr[0] || 1), k3 = String(winArr[2] || state.w3), k4 = String(winArr[3] || state.w4);
+          const pctStr = d.latest_pct_change !== null ? `${d.latest_pct_change > 0 ? '+' : ''}${d.latest_pct_change.toFixed(2)}%` : '';
+          const spStr = d.latest_spread !== null ? `${d.latest_spread > 0 ? '+' : ''}${fmtPrice(d.latest_spread)}` : '';
+          const watchRows = (d.watch_brokers || []).map((wb) => {
+            const n1 = wb.windows[k1]?.net_lots ?? 0, n3 = wb.windows[k3]?.net_lots ?? 0, n4 = wb.windows[k4]?.net_lots ?? 0;
+            return `<div class="stc-watch-row"><span class="stc-watch-name">${escHtml(wb.name)}</span>
+              <span class="stc-watch-vals num">
+                <span class="${signClass(n1)}">${winShort(k1)} ${fmtLots(n1, true)}</span>
+                <span class="${signClass(n3)}">${winShort(k3)} ${fmtLots(n3, true)}</span>
+                <span class="${signClass(n4)}">${winShort(k4)} ${fmtLots(n4, true)}</span>
+              </span></div>`;
+          }).join('');
+          return `
+            <button type="button" class="stock-tab-card ${active}" data-select-stock="${escHtml(sid)}">
+              <div class="stc-top">
+                <div class="stc-title"><span class="stc-name">${escHtml(d.stock_name)}</span><span class="stc-code">${escHtml(d.stock_id)}</span></div>
+                <div class="stc-price-wrap num ${signClass(d.latest_spread)}">
+                  <span class="stc-price">${fmtPrice(d.latest_close)}</span>
+                  <span class="stc-change">${spStr} (${pctStr})</span>
+                </div>
+              </div>
+              <div class="stc-meta"><span>分點最新：${escHtml(d.latest_broker_date)}</span><span class="num">成交量 ${fmtLots(d.latest_volume_lots, false)} 張</span></div>
+              ${watchRows ? `<div class="stc-watch-grid">${watchRows}</div>` : ''}
+            </button>`;
+        }).join('');
+      }
+
+      function renderWatchSvgChart(dailyDesc) {
+        const rows = [...dailyDesc].reverse();
+        const maxAbs = Math.max(1, ...rows.map((r) => Math.abs(r.net_lots || 0)));
+        const width = 420, height = 132, padX = 12, midY = 58, maxBarH = 36;
+        const slotW = (width - padX * 2) / Math.max(1, rows.length);
+        const barW = Math.max(12, slotW - 10);
+        const bars = rows.map((r, i) => {
+          const net = r.net_lots || 0;
+          const x = padX + i * slotW + (slotW - barW) / 2;
+          const h = net === 0 ? 2 : Math.max(4, Math.round((Math.abs(net) / maxAbs) * maxBarH));
+          const y = net >= 0 ? midY - h : midY;
+          const fill = net > 0 ? '#c92a2a' : net < 0 ? '#137a4b' : '#cbd5e1';
+          const valY = net >= 0 ? y - 4 : y + h + 11;
+          const tip = `${r.date}｜收盤 ${fmtPrice(r.close)}｜買 ${fmtLots(r.buy_lots, false)} / 賣 ${fmtLots(r.sell_lots, false)}｜淨 ${fmtLots(net, true)} 張`;
+          return `<g><title>${escHtml(tip)}</title>
+            <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="2.5" fill="${fill}" opacity="${net === 0 ? 0.5 : 0.9}" />
+            ${net !== 0 ? `<text x="${(x + barW / 2).toFixed(1)}" y="${valY.toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="${fill}">${fmtLots(net, true)}</text>` : ''}
+            <text x="${(x + barW / 2).toFixed(1)}" y="${height - 5}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#757f8d">${r.date.slice(5)}</text>
+          </g>`;
+        }).join('');
+        return `<svg class="wc-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet">
+          <line x1="${padX}" y1="${midY}" x2="${width - padX}" y2="${midY}" stroke="#cdd2c9" stroke-width="1" stroke-dasharray="3 2" />${bars}</svg>`;
+      }
+
+      function renderTop10Block(winData, wKey, watchedNames) {
+        if (!winData) return '';
+        const buyers = winData.buyers || [], sellers = winData.sellers || [];
+        const maxBuy = Math.max(1, ...buyers.map((b) => Math.abs(b.net_lots || 0)));
+        const maxSell = Math.max(1, ...sellers.map((s) => Math.abs(s.net_lots || 0)));
+        const buyTotal = buyers.reduce((a, b) => a + (b.net_lots || 0), 0);
+        const sellTotal = sellers.reduce((a, s) => a + (s.net_lots || 0), 0);
+        const buildRows = (list, side, maxVal) => list.map((it, i) => {
+          const isW = watchedNames.has(it.broker_name);
+          const pct = Math.max(6, Math.round((Math.abs(it.net_lots) / maxVal) * 100));
+          return `<tr class="${isW ? 'is-watched' : ''}">
+            <td class="center num" style="color:var(--ink-muted);">${i + 1}</td>
+            <td class="left" style="font-weight:${isW ? 700 : 500};">${escHtml(it.broker_name)}${isW ? '<span class="watch-star">⭐ 關注</span>' : ''}</td>
+            <td class="num">${fmtLots(it.buy_lots, false)}</td>
+            <td class="num">${fmtLots(it.sell_lots, false)}</td>
+            <td class="num net-cell ${side === 'buy' ? 'txt-buy' : 'txt-sell'}">
+              <span class="bar-bg ${side}" style="width:${pct}%;"></span>
+              <span class="bar-val">${fmtLots(it.net_lots, true)}</span>
+            </td>
+            <td class="num" style="color:var(--ink-muted);">${escHtml(it.share_pct)}</td>
+          </tr>`;
+        }).join('');
+        return `<div class="top10-block">
+          <div class="top10-block-title"><span>${winLabel(wKey)}</span><span class="num" style="font-weight:500;color:var(--ink-muted);">(${escHtml(winData.start_date)} ~ ${escHtml(winData.end_date)})</span></div>
+          <div class="top10-grid">
+            <div class="rank-panel">
+              <div class="rank-panel-head buy"><span>買超 Top 10</span><span class="num">合計 ${fmtLots(buyTotal, true)} 張</span></div>
+              <div class="table-scroll"><table class="data-table"><thead><tr><th class="center">#</th><th class="left">分點</th><th>買進</th><th>賣出</th><th>買超(張)</th><th>佔比</th></tr></thead><tbody>${buildRows(buyers, 'buy', maxBuy)}</tbody></table></div>
+            </div>
+            <div class="rank-panel">
+              <div class="rank-panel-head sell"><span>賣超 Top 10</span><span class="num">合計 ${fmtLots(sellTotal, true)} 張</span></div>
+              <div class="table-scroll"><table class="data-table"><thead><tr><th class="center">#</th><th class="left">分點</th><th>買進</th><th>賣出</th><th>賣超(張)</th><th>佔比</th></tr></thead><tbody>${buildRows(sellers, 'sell', maxSell)}</tbody></table></div>
+            </div>
+          </div></div>`;
+      }
+
+      function renderStockDetail() {
+        const d = state.selectedStockId ? state.dataById[state.selectedStockId] : null;
+        if (!d) { detailContainerEl.innerHTML = '<div class="empty-state">尚無股票資料，請於上方輸入股票名稱或代號並點擊「一次更新全部」。</div>'; return; }
+        const winArr = d.window_days || state.activeWindows;
+        const uniqueKeys = getUniqueWindowKeys(winArr);
+        const watchedNames = new Set((d.watch_brokers || []).map((b) => b.name));
+        const pctStr = d.latest_pct_change !== null ? `${d.latest_pct_change > 0 ? '+' : ''}${d.latest_pct_change.toFixed(2)}%` : '-';
+        const spStr = d.latest_spread !== null ? `${d.latest_spread > 0 ? '+' : ''}${fmtPrice(d.latest_spread)}` : '-';
+        const latestInst = d.recent_prices[0];
+
+        const watchCardsHtml = (d.watch_brokers || []).map((wb, idx) => {
+          const lastKey = String(winArr[3] || uniqueKeys[uniqueKeys.length - 1]);
+          const lastW = wb.windows[lastKey] || { buy_lots: 0, sell_lots: 0 };
+          let rank = null, rLbl = '';
+          for (const k of uniqueKeys) {
+            if (wb.windows[k]?.rank_info) { rank = wb.windows[k].rank_info; rLbl = k === '1' ? '今日' : `${k}日`; break; }
+          }
+          const pill = rank
+            ? `<span class="wc-rank-pill ${rank.side === 'buy' ? 'wc-rank-buy' : 'wc-rank-sell'}">${rLbl}${rank.side === 'buy' ? '買超' : '賣超'}第 ${rank.rank} 名</span>`
+            : `<span class="dh-badge">近${lastKey}日 買 ${fmtLots(lastW.buy_lots, false)} / 賣 ${fmtLots(lastW.sell_lots, false)} 張</span>`;
+
+          const metricBoxes = winArr.map((wVal) => {
+            const stat = wb.windows[String(wVal)] || { net_lots: 0 };
+            return `<div class="wc-metric-box"><span class="wc-metric-label">${winLabel(wVal)}</span><span class="wc-metric-val num ${signClass(stat.net_lots)}">${fmtLots(stat.net_lots, true)} 張</span></div>`;
+          }).join('');
+
+          const dailyRows = (wb.daily || []).map((r) => `
+            <tr><td class="left num">${escHtml(r.date)}</td><td class="num">${fmtPrice(r.close)}</td>
+            <td class="num">${fmtLots(r.buy_lots, false)}</td><td class="num">${fmtLots(r.sell_lots, false)}</td>
+            <td class="num ${signClass(r.net_lots)}" style="font-weight:700;">${fmtLots(r.net_lots, true)}</td></tr>`).join('');
+
+          return `<article class="watch-card">
+            <div class="wc-header"><div class="wc-name"><span>${escHtml(wb.name)}</span><span class="wc-id">${escHtml(wb.id)}</span></div>${pill}</div>
+            <div class="wc-metrics">${metricBoxes}</div>
+            <div class="wc-chart-wrap"><div class="wc-chart-title"><span>近 10 個交易日淨買賣超（張）</span><span>滑鼠移至柱狀看明細</span></div>${renderWatchSvgChart(wb.daily || [])}</div>
+            <button type="button" class="wc-details-toggle" data-toggle-daily="daily-${idx}">展開近 10 日逐日進出表格 ▾</button>
+            <div id="daily-${idx}" class="wc-daily-table-wrap"><table class="data-table"><thead><tr><th class="left">日期</th><th>收盤價</th><th>買進(張)</th><th>賣出(張)</th><th>買賣超(張)</th></tr></thead><tbody>${dailyRows}</tbody></table></div>
+          </article>`;
+        }).join('');
+
+        const wins = state.selectedWindow === 'all' ? uniqueKeys : [state.selectedWindow];
+        const instRows = (d.recent_prices || []).map((p) => `
+          <tr><td class="left num">${escHtml(p.date)}</td><td class="num" style="font-weight:600;">${fmtPrice(p.close)}</td>
+          <td class="num ${signClass(p.spread)}">${p.spread !== null ? (p.spread > 0 ? '+' + fmtPrice(p.spread) : fmtPrice(p.spread)) : '-'}</td>
+          <td class="num">${fmtLots(p.volume_lots, false)}</td>
+          <td class="num ${signClass(p.foreign_lots)}">${fmtLots(p.foreign_lots, true)}</td>
+          <td class="num ${signClass(p.trust_lots)}">${fmtLots(p.trust_lots, true)}</td>
+          <td class="num ${signClass(p.dealer_lots)}">${fmtLots(p.dealer_lots, true)}</td></tr>`).join('');
+
+        detailContainerEl.innerHTML = `<div class="stock-detail">
+          <div class="detail-header">
+            <div class="dh-left">
+              <h2>${escHtml(d.stock_name)} <span class="num" style="color:var(--ink-muted);font-weight:500;">${escHtml(d.stock_id)}</span></h2>
+              ${d.market ? `<span class="dh-badge">${escHtml(d.market)}</span>` : ''}
+              <span class="dh-badge">分點最新日：${escHtml(d.latest_broker_date)}</span>
+            </div>
+            <div class="dh-right">
+              <div class="dh-kpi"><span class="dh-kpi-label">最新收盤 (${escHtml(d.latest_price_date)})</span>
+                <span class="dh-kpi-val num ${signClass(d.latest_spread)}">${fmtPrice(d.latest_close)} <small style="font-size:0.8rem;">${spStr} (${pctStr})</small></span></div>
+              <div class="dh-kpi"><span class="dh-kpi-label">日成交量</span><span class="dh-kpi-val num">${fmtLots(d.latest_volume_lots, false)} 張</span></div>
+              ${latestInst && latestInst.foreign_lots !== null ? `<div class="dh-kpi"><span class="dh-kpi-label">外資 / 投信</span><span class="dh-kpi-val num" style="font-size:0.92rem;"><span class="${signClass(latestInst.foreign_lots)}">${fmtLots(latestInst.foreign_lots, true)}</span> / <span class="${signClass(latestInst.trust_lots)}">${fmtLots(latestInst.trust_lots, true)}</span></span></div>` : ''}
+            </div>
+          </div>
+          <div class="detail-body">
+            <section><div class="section-head"><h3>⭐ 特別關注分點追蹤</h3><span class="section-sub">單位：張 · 紅＝買超 / 綠＝賣超</span></div><div class="watch-cards-grid">${watchCardsHtml}</div></section>
+            <section><div class="section-head"><div><h3>Top 10 買超 / 賣超主力分點</h3><span class="section-sub">關注分點進榜將自動標記 ⭐</span></div>
+              <div class="seg-control">${[...uniqueKeys, 'all'].map((k) => `<button type="button" class="seg-btn ${state.selectedWindow === k ? 'active' : ''}" data-window="${k}">${k === 'all' ? '全部展開' : winLabel(k)}</button>`).join('')}</div>
+            </div>${wins.map((w) => renderTop10Block(d.windows[w], w, watchedNames)).join('')}</section>
+            <section><div class="section-head"><h3>近 10 日股價與三大法人進出</h3><span class="section-sub">單位：張</span></div>
+              <div class="rank-panel"><div class="table-scroll"><table class="data-table"><thead><tr><th class="left">日期</th><th>收盤價</th><th>漲跌</th><th>成交量(張)</th><th>外資(張)</th><th>投信(張)</th><th>自營商(張)</th></tr></thead><tbody>${instRows}</tbody></table></div></div>
+            </section>
+          </div></div>`;
+      }
+
+      stockChipsEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-remove-stock]');
+        if (!btn) return;
+        const removed = state.stocks.splice(Number(btn.dataset.removeStock), 1)[0];
+        if (removed && removed.stock_id) {
+          delete state.dataById[removed.stock_id];
+          state.orderedIds = state.orderedIds.filter((id) => id !== removed.stock_id);
+          if (state.selectedStockId === removed.stock_id) state.selectedStockId = state.orderedIds[0] || null;
+        }
+        saveState(); renderStockChips(); renderOverviewStrip(); renderStockDetail();
+      });
+
+      brokerChipsEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-remove-broker]');
+        if (!btn) return;
+        state.brokers.splice(Number(btn.dataset.removeBroker), 1);
+        saveState(); renderBrokerChips();
+        showToast('已移除關注分點，請點「一次更新全部」刷新');
+      });
+
+      document.querySelectorAll('[data-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const [a, b] = btn.dataset.preset.split(',');
+          customW3El.value = a;
+          customW4El.value = b;
+          runBatchUpdate(false);
+        });
+      });
+
+      [customW3El, customW4El].forEach((el) => {
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); runBatchUpdate(false); }
+        });
+      });
+
+      overviewStripEl.addEventListener('click', (e) => {
+        const card = e.target.closest('[data-select-stock]');
+        if (!card) return;
+        state.selectedStockId = card.dataset.selectStock;
+        renderOverviewStrip(); renderStockDetail();
+      });
+
+      detailContainerEl.addEventListener('click', (e) => {
+        const wb = e.target.closest('[data-window]');
+        if (wb) { state.selectedWindow = wb.dataset.window; renderStockDetail(); return; }
+        const tb = e.target.closest('[data-toggle-daily]');
+        if (tb) {
+          const el = document.getElementById(tb.dataset.toggleDaily);
+          if (el) { const open = el.classList.toggle('open'); tb.textContent = open ? '收合近 10 日逐日進出表格 ▴' : '展開近 10 日逐日進出表格 ▾'; }
+        }
+      });
+
+      updateAllBtn.addEventListener('click', () => runBatchUpdate(false));
+      forceRefreshBtn.addEventListener('click', () => runBatchUpdate(true));
+
+      shareLinkBtn.addEventListener('click', async () => {
+        readWindowInputs();
+        const base = INITIAL_CFG.webAppUrl || window.location.origin + window.location.pathname;
+        const sIds = state.stocks.map((s) => s.stock_id || s.stock_name || s.query).filter(Boolean).join(',');
+        const bIds = state.brokers.map((b) => b.id || b.name).filter(Boolean).join(',');
+        const url = `${base}?stocks=${encodeURIComponent(sIds)}&brokers=${encodeURIComponent(bIds)}&w3=${state.w3}&w4=${state.w4}`;
+        try {
+          await navigator.clipboard.writeText(url);
+          showToast('已複製專屬分享網址（含目前股票、關注分點與自訂天數）');
+        } catch {
+          prompt('請複製以下專屬分享網址：', url);
+        }
+      });
+
+      copyMarkdownBtn.addEventListener('click', async () => {
+        if (!state.orderedIds.length) { showToast('尚無可複製的資料'); return; }
+        const parts = state.orderedIds.map((sid) => {
+          const d = state.dataById[sid];
+          const ks = getUniqueWindowKeys(d.window_days || state.activeWindows);
+          const lines = [`# ${d.stock_name} (${d.stock_id}) 分點日報（${d.latest_broker_date}）`, `- 收盤：${fmtPrice(d.latest_close)}｜成交量：${fmtLots(d.latest_volume_lots, false)} 張`, ''];
+          lines.push(`| 關注分點 | ${ks.map((k) => winShort(k)).join(' | ')} |`, `|---|${ks.map(() => '---:').join('|')}|`);
+          (d.watch_brokers || []).forEach((wb) => {
+            lines.push(`| ${wb.name} (${wb.id}) | ${ks.map((k) => fmtLots(wb.windows[k]?.net_lots ?? 0, true)).join(' | ')} |`);
+          });
+          return lines.join('\n');
+        });
+        try { await navigator.clipboard.writeText(parts.join('\n\n---\n\n')); showToast('已複製 Markdown 報告'); }
+        catch { showToast('複製失敗，請確認剪貼簿權限'); }
+      });
+
+      setupAutocomplete(stockInputEl, stockAcEl, 'apiSearchStocks', (it, idx) =>
+        `<div class="ac-item" data-idx="${idx}"><div class="ac-main"><span class="ac-code">${escHtml(it.stock_id)}</span><span class="ac-name">${escHtml(it.stock_name)}</span></div><span class="ac-meta">${escHtml(it.type || '')}</span></div>`,
+        (it) => {
+          if (!state.stocks.some((s) => s.stock_id === it.stock_id)) {
+            state.stocks.push({ stock_id: it.stock_id, stock_name: it.stock_name });
+            saveState(); renderStockChips();
+          }
+          stockInputEl.value = ''; closeMenu(stockAcEl);
+        });
+
+      setupAutocomplete(brokerInputEl, brokerAcEl, 'apiSearchBrokers', (it, idx) =>
+        `<div class="ac-item" data-idx="${idx}"><div class="ac-main"><span class="ac-code">${escHtml(it.id)}</span><span class="ac-name">${escHtml(it.name)}</span></div><span class="ac-meta">總公司 ${escHtml(it.bhid)}</span></div>`,
+        (it) => {
+          if (!state.brokers.some((b) => b.id === it.id)) {
+            state.brokers.push({ id: it.id, bhid: it.bhid, name: it.name });
+            saveState(); renderBrokerChips();
+            showToast(`已新增關注分點：${it.name}，請點「一次更新全部」刷新`);
+          }
+          brokerInputEl.value = ''; closeMenu(brokerAcEl);
+        });
+
+      syncWindowInputs();
+      renderStockChips();
+      renderBrokerChips();
+      runBatchUpdate(false);
+    })();
+  </script>
+</body>
+</html>

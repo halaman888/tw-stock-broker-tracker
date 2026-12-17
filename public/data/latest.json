@@ -1,0 +1,1871 @@
+{
+  "updated_at_tw": "2026-12-17 14:49:24",
+  "window_days": [
+    1,
+    3,
+    5,
+    10
+  ],
+  "watch_brokers": [
+    {
+      "id": "9871",
+      "bhid": "9800",
+      "name": "元大-忠孝"
+    },
+    {
+      "id": "9A92",
+      "bhid": "9A00",
+      "name": "永豐金-萬盛"
+    }
+  ],
+  "stocks": [
+    {
+      "stock_id": "3653",
+      "stock_name": "健策",
+      "industry": "",
+      "market": "TWSE",
+      "generated_at_tw": "2026-12-17 14:49:22",
+      "latest_price_date": "2026-12-17",
+      "latest_broker_date": "2026-12-16",
+      "latest_close": 5505.0,
+      "latest_spread": 500.0,
+      "latest_pct_change": 9.99,
+      "latest_volume_lots": 1917.0,
+      "window_days": [
+        1,
+        3,
+        5,
+        10
+      ],
+      "data_source": "證交所 / 櫃買中心官方 OpenAPI + 公開券商分點 (eBrokerDJ)",
+      "watch_brokers": [
+        {
+          "id": "9871",
+          "bhid": "9800",
+          "name": "元大-忠孝",
+          "windows": {
+            "1": {
+              "buy_lots": 5,
+              "sell_lots": 4,
+              "net_lots": 1,
+              "rank_info": null
+            },
+            "3": {
+              "buy_lots": 9,
+              "sell_lots": 15,
+              "net_lots": -6,
+              "rank_info": null
+            },
+            "5": {
+              "buy_lots": 13,
+              "sell_lots": 15,
+              "net_lots": -2,
+              "rank_info": null
+            },
+            "10": {
+              "buy_lots": 15,
+              "sell_lots": 16,
+              "net_lots": -1,
+              "rank_info": null
+            }
+          },
+          "daily": [
+            {
+              "date": "2026-12-16",
+              "buy_lots": 5,
+              "sell_lots": 4,
+              "net_lots": 1,
+              "close": 5005.0
+            },
+            {
+              "date": "2026-12-15",
+              "buy_lots": 3,
+              "sell_lots": 10,
+              "net_lots": -7,
+              "close": 4800.0
+            },
+            {
+              "date": "2026-12-14",
+              "buy_lots": 1,
+              "sell_lots": 1,
+              "net_lots": 0,
+              "close": 5025.0
+            },
+            {
+              "date": "2026-12-11",
+              "buy_lots": 4,
+              "sell_lots": 0,
+              "net_lots": 4,
+              "close": 4720.0
+            },
+            {
+              "date": "2026-12-10",
+              "buy_lots": 0,
+              "sell_lots": 0,
+              "net_lots": 0,
+              "close": 5100.0
+            },
+            {
+              "date": "2026-12-09",
+              "buy_lots": 0,
+              "sell_lots": 0,
+              "net_lots": 0,
+              "close": 4640.0
+            },
+            {
+              "date": "2026-12-08",
+              "buy_lots": 1,
+              "sell_lots": 0,
+              "net_lots": 1,
+              "close": 4880.0
+            },
+            {
+              "date": "2026-12-07",
+              "buy_lots": 0,
+              "sell_lots": 1,
+              "net_lots": -1,
+              "close": 4590.0
+            },
+            {
+              "date": "2026-12-04",
+              "buy_lots": 0,
+              "sell_lots": 0,
+              "net_lots": 0,
+              "close": 5100.0
+            },
+            {
+              "date": "2026-12-03",
+              "buy_lots": 1,
+              "sell_lots": 0,
+              "net_lots": 1,
+              "close": 5415.0
+            }
+          ]
+        },
+        {
+          "id": "9A92",
+          "bhid": "9A00",
+          "name": "永豐金-萬盛",
+          "windows": {
+            "1": {
+              "buy_lots": 0,
+              "sell_lots": 2,
+              "net_lots": -2,
+              "rank_info": null
+            },
+            "3": {
+              "buy_lots": 0,
+              "sell_lots": 2,
+              "net_lots": -2,
+              "rank_info": null
+            },
+            "5": {
+              "buy_lots": 3,
+              "sell_lots": 65,
+              "net_lots": -62,
+              "rank_info": {
+                "side": "sell",
+                "rank": 8
+              }
+            },
+            "10": {
+              "buy_lots": 50,
+              "sell_lots": 71,
+              "net_lots": -21,
+              "rank_info": null
+            }
+          },
+          "daily": [
+            {
+              "date": "2026-12-16",
+              "buy_lots": 0,
+              "sell_lots": 2,
+              "net_lots": -2,
+              "close": 5005.0
+            },
+            {
+              "date": "2026-12-15",
+              "buy_lots": 0,
+              "sell_lots": 0,
+              "net_lots": 0,
+              "close": 4800.0
+            },
+            {
+              "date": "2026-12-14",
+              "buy_lots": 0,
+              "sell_lots": 0,
+              "net_lots": 0,
+              "close": 5025.0
+            },
+            {
+              "date": "2026-12-11",
+              "buy_lots": 2,
+              "sell_lots": 48,
+              "net_lots": -46,
+              "close": 4720.0
+            },
+            {
+              "date": "2026-12-10",
+              "buy_lots": 1,
+              "sell_lots": 15,
+              "net_lots": -14,
+              "close": 5100.0
+            },
+            {
+              "date": "2026-12-09",
+              "buy_lots": 0,
+              "sell_lots": 0,
+              "net_lots": 0,
+              "close": 4640.0
+            },
+            {
+              "date": "2026-12-08",
+              "buy_lots": 3,
+              "sell_lots": 5,
+              "net_lots": -2,
+              "close": 4880.0
+            },
+            {
+              "date": "2026-12-07",
+              "buy_lots": 19,
+              "sell_lots": 0,
+              "net_lots": 19,
+              "close": 4590.0
+            },
+            {
+              "date": "2026-12-04",
+              "buy_lots": 5,
+              "sell_lots": 0,
+              "net_lots": 5,
+              "close": 5100.0
+            },
+            {
+              "date": "2026-12-03",
+              "buy_lots": 20,
+              "sell_lots": 1,
+              "net_lots": 19,
+              "close": 5415.0
+            }
+          ]
+        }
+      ],
+      "windows": {
+        "1": {
+          "days": 1,
+          "requested_days": 1,
+          "start_date": "2026-12-16",
+          "end_date": "2026-12-16",
+          "buyers": [
+            {
+              "broker_name": "國票-安和",
+              "buy_lots": 95,
+              "sell_lots": 8,
+              "net_lots": 87,
+              "share_pct": "3.21%"
+            },
+            {
+              "broker_name": "國泰證券",
+              "buy_lots": 117,
+              "sell_lots": 42,
+              "net_lots": 75,
+              "share_pct": "2.77%"
+            },
+            {
+              "broker_name": "群益金鼎",
+              "buy_lots": 104,
+              "sell_lots": 37,
+              "net_lots": 67,
+              "share_pct": "2.47%"
+            },
+            {
+              "broker_name": "凱基",
+              "buy_lots": 47,
+              "sell_lots": 14,
+              "net_lots": 33,
+              "share_pct": "1.22%"
+            },
+            {
+              "broker_name": "群益金鼎-台北",
+              "buy_lots": 31,
+              "sell_lots": 0,
+              "net_lots": 31,
+              "share_pct": "1.14%"
+            },
+            {
+              "broker_name": "富邦證券",
+              "buy_lots": 55,
+              "sell_lots": 26,
+              "net_lots": 29,
+              "share_pct": "1.07%"
+            },
+            {
+              "broker_name": "永豐金證券",
+              "buy_lots": 144,
+              "sell_lots": 116,
+              "net_lots": 28,
+              "share_pct": "1.03%"
+            },
+            {
+              "broker_name": "群益金鼎-大安",
+              "buy_lots": 38,
+              "sell_lots": 12,
+              "net_lots": 26,
+              "share_pct": "0.96%"
+            },
+            {
+              "broker_name": "國票證券",
+              "buy_lots": 25,
+              "sell_lots": 4,
+              "net_lots": 21,
+              "share_pct": "0.77%"
+            },
+            {
+              "broker_name": "凱基-竹科",
+              "buy_lots": 24,
+              "sell_lots": 3,
+              "net_lots": 21,
+              "share_pct": "0.77%"
+            }
+          ],
+          "sellers": [
+            {
+              "broker_name": "元大證券",
+              "buy_lots": 469,
+              "sell_lots": 579,
+              "net_lots": -110,
+              "share_pct": "4.06%"
+            },
+            {
+              "broker_name": "摩根大通",
+              "buy_lots": 33,
+              "sell_lots": 142,
+              "net_lots": -109,
+              "share_pct": "4.02%"
+            },
+            {
+              "broker_name": "美商高盛",
+              "buy_lots": 92,
+              "sell_lots": 195,
+              "net_lots": -103,
+              "share_pct": "3.8%"
+            },
+            {
+              "broker_name": "凱基-桃園",
+              "buy_lots": 0,
+              "sell_lots": 95,
+              "net_lots": -95,
+              "share_pct": "3.5%"
+            },
+            {
+              "broker_name": "台灣摩根士丹利",
+              "buy_lots": 130,
+              "sell_lots": 202,
+              "net_lots": -72,
+              "share_pct": "2.65%"
+            },
+            {
+              "broker_name": "永豐金-匯立",
+              "buy_lots": 2,
+              "sell_lots": 40,
+              "net_lots": -38,
+              "share_pct": "1.4%"
+            },
+            {
+              "broker_name": "美林",
+              "buy_lots": 81,
+              "sell_lots": 113,
+              "net_lots": -32,
+              "share_pct": "1.18%"
+            },
+            {
+              "broker_name": "港商野村",
+              "buy_lots": 14,
+              "sell_lots": 41,
+              "net_lots": -27,
+              "share_pct": "1%"
+            },
+            {
+              "broker_name": "花旗環球",
+              "buy_lots": 3,
+              "sell_lots": 22,
+              "net_lots": -19,
+              "share_pct": "0.7%"
+            },
+            {
+              "broker_name": "台中銀-豐原",
+              "buy_lots": 9,
+              "sell_lots": 25,
+              "net_lots": -16,
+              "share_pct": "0.59%"
+            }
+          ]
+        },
+        "3": {
+          "days": 3,
+          "requested_days": 3,
+          "start_date": "2026-12-14",
+          "end_date": "2026-12-16",
+          "buyers": [
+            {
+              "broker_name": "富邦證券",
+              "buy_lots": 451,
+              "sell_lots": 55,
+              "net_lots": 396,
+              "share_pct": "6.12%"
+            },
+            {
+              "broker_name": "永豐金證券",
+              "buy_lots": 570,
+              "sell_lots": 247,
+              "net_lots": 323,
+              "share_pct": "4.99%"
+            },
+            {
+              "broker_name": "大和國泰",
+              "buy_lots": 117,
+              "sell_lots": 1,
+              "net_lots": 116,
+              "share_pct": "1.79%"
+            },
+            {
+              "broker_name": "統一",
+              "buy_lots": 172,
+              "sell_lots": 68,
+              "net_lots": 104,
+              "share_pct": "1.61%"
+            },
+            {
+              "broker_name": "國票-安和",
+              "buy_lots": 112,
+              "sell_lots": 14,
+              "net_lots": 98,
+              "share_pct": "1.51%"
+            },
+            {
+              "broker_name": "國泰證券",
+              "buy_lots": 174,
+              "sell_lots": 76,
+              "net_lots": 98,
+              "share_pct": "1.51%"
+            },
+            {
+              "broker_name": "群益金鼎",
+              "buy_lots": 154,
+              "sell_lots": 73,
+              "net_lots": 81,
+              "share_pct": "1.25%"
+            },
+            {
+              "broker_name": "凱基",
+              "buy_lots": 102,
+              "sell_lots": 22,
+              "net_lots": 80,
+              "share_pct": "1.24%"
+            },
+            {
+              "broker_name": "國票-敦北法人",
+              "buy_lots": 63,
+              "sell_lots": 5,
+              "net_lots": 58,
+              "share_pct": "0.9%"
+            },
+            {
+              "broker_name": "凱基-站前",
+              "buy_lots": 50,
+              "sell_lots": 10,
+              "net_lots": 40,
+              "share_pct": "0.62%"
+            }
+          ],
+          "sellers": [
+            {
+              "broker_name": "台灣摩根士丹利",
+              "buy_lots": 243,
+              "sell_lots": 727,
+              "net_lots": -484,
+              "share_pct": "7.48%"
+            },
+            {
+              "broker_name": "美商高盛",
+              "buy_lots": 235,
+              "sell_lots": 579,
+              "net_lots": -344,
+              "share_pct": "5.32%"
+            },
+            {
+              "broker_name": "元大證券",
+              "buy_lots": 1002,
+              "sell_lots": 1186,
+              "net_lots": -184,
+              "share_pct": "2.84%"
+            },
+            {
+              "broker_name": "美林",
+              "buy_lots": 134,
+              "sell_lots": 270,
+              "net_lots": -136,
+              "share_pct": "2.1%"
+            },
+            {
+              "broker_name": "新加坡商瑞銀",
+              "buy_lots": 302,
+              "sell_lots": 426,
+              "net_lots": -124,
+              "share_pct": "1.92%"
+            },
+            {
+              "broker_name": "摩根大通",
+              "buy_lots": 186,
+              "sell_lots": 300,
+              "net_lots": -114,
+              "share_pct": "1.76%"
+            },
+            {
+              "broker_name": "凱基-桃園",
+              "buy_lots": 0,
+              "sell_lots": 95,
+              "net_lots": -95,
+              "share_pct": "1.47%"
+            },
+            {
+              "broker_name": "凱基-台北",
+              "buy_lots": 318,
+              "sell_lots": 355,
+              "net_lots": -37,
+              "share_pct": "0.57%"
+            },
+            {
+              "broker_name": "港商野村",
+              "buy_lots": 35,
+              "sell_lots": 71,
+              "net_lots": -36,
+              "share_pct": "0.56%"
+            },
+            {
+              "broker_name": "兆豐證券",
+              "buy_lots": 17,
+              "sell_lots": 48,
+              "net_lots": -31,
+              "share_pct": "0.48%"
+            }
+          ]
+        },
+        "5": {
+          "days": 5,
+          "requested_days": 5,
+          "start_date": "2026-12-10",
+          "end_date": "2026-12-16",
+          "buyers": [
+            {
+              "broker_name": "永豐金證券",
+              "buy_lots": 813,
+              "sell_lots": 321,
+              "net_lots": 492,
+              "share_pct": "4.76%"
+            },
+            {
+              "broker_name": "富邦證券",
+              "buy_lots": 515,
+              "sell_lots": 242,
+              "net_lots": 273,
+              "share_pct": "2.64%"
+            },
+            {
+              "broker_name": "國泰證券",
+              "buy_lots": 395,
+              "sell_lots": 242,
+              "net_lots": 153,
+              "share_pct": "1.48%"
+            },
+            {
+              "broker_name": "統一",
+              "buy_lots": 232,
+              "sell_lots": 100,
+              "net_lots": 132,
+              "share_pct": "1.28%"
+            },
+            {
+              "broker_name": "大和國泰",
+              "buy_lots": 128,
+              "sell_lots": 1,
+              "net_lots": 127,
+              "share_pct": "1.23%"
+            },
+            {
+              "broker_name": "群益金鼎",
+              "buy_lots": 198,
+              "sell_lots": 101,
+              "net_lots": 97,
+              "share_pct": "0.94%"
+            },
+            {
+              "broker_name": "凱基",
+              "buy_lots": 134,
+              "sell_lots": 51,
+              "net_lots": 83,
+              "share_pct": "0.8%"
+            },
+            {
+              "broker_name": "國票-安和",
+              "buy_lots": 126,
+              "sell_lots": 52,
+              "net_lots": 74,
+              "share_pct": "0.72%"
+            },
+            {
+              "broker_name": "國票-敦北法人",
+              "buy_lots": 96,
+              "sell_lots": 26,
+              "net_lots": 70,
+              "share_pct": "0.68%"
+            },
+            {
+              "broker_name": "兆豐證券",
+              "buy_lots": 117,
+              "sell_lots": 49,
+              "net_lots": 68,
+              "share_pct": "0.66%"
+            }
+          ],
+          "sellers": [
+            {
+              "broker_name": "美商高盛",
+              "buy_lots": 340,
+              "sell_lots": 835,
+              "net_lots": -495,
+              "share_pct": "4.79%"
+            },
+            {
+              "broker_name": "台灣摩根士丹利",
+              "buy_lots": 474,
+              "sell_lots": 963,
+              "net_lots": -489,
+              "share_pct": "4.73%"
+            },
+            {
+              "broker_name": "新加坡商瑞銀",
+              "buy_lots": 454,
+              "sell_lots": 592,
+              "net_lots": -138,
+              "share_pct": "1.34%"
+            },
+            {
+              "broker_name": "美林",
+              "buy_lots": 199,
+              "sell_lots": 332,
+              "net_lots": -133,
+              "share_pct": "1.29%"
+            },
+            {
+              "broker_name": "華南永昌",
+              "buy_lots": 48,
+              "sell_lots": 154,
+              "net_lots": -106,
+              "share_pct": "1.03%"
+            },
+            {
+              "broker_name": "凱基-桃園",
+              "buy_lots": 0,
+              "sell_lots": 101,
+              "net_lots": -101,
+              "share_pct": "0.98%"
+            },
+            {
+              "broker_name": "富邦-台北",
+              "buy_lots": 32,
+              "sell_lots": 96,
+              "net_lots": -64,
+              "share_pct": "0.62%"
+            },
+            {
+              "broker_name": "永豐金-萬盛",
+              "buy_lots": 3,
+              "sell_lots": 65,
+              "net_lots": -62,
+              "share_pct": "0.6%"
+            },
+            {
+              "broker_name": "元大-土城永寧",
+              "buy_lots": 33,
+              "sell_lots": 93,
+              "net_lots": -60,
+              "share_pct": "0.58%"
+            },
+            {
+              "broker_name": "凱基-信義",
+              "buy_lots": 60,
+              "sell_lots": 115,
+              "net_lots": -55,
+              "share_pct": "0.53%"
+            }
+          ]
+        },
+        "10": {
+          "days": 10,
+          "requested_days": 10,
+          "start_date": "2026-12-03",
+          "end_date": "2026-12-16",
+          "buyers": [
+            {
+              "broker_name": "永豐金證券",
+              "buy_lots": 1002,
+              "sell_lots": 370,
+              "net_lots": 632,
+              "share_pct": "4.89%"
+            },
+            {
+              "broker_name": "富邦證券",
+              "buy_lots": 549,
+              "sell_lots": 336,
+              "net_lots": 213,
+              "share_pct": "1.65%"
+            },
+            {
+              "broker_name": "大和國泰",
+              "buy_lots": 151,
+              "sell_lots": 1,
+              "net_lots": 150,
+              "share_pct": "1.16%"
+            },
+            {
+              "broker_name": "摩根大通",
+              "buy_lots": 659,
+              "sell_lots": 517,
+              "net_lots": 142,
+              "share_pct": "1.1%"
+            },
+            {
+              "broker_name": "群益金鼎",
+              "buy_lots": 282,
+              "sell_lots": 161,
+              "net_lots": 121,
+              "share_pct": "0.94%"
+            },
+            {
+              "broker_name": "統一",
+              "buy_lots": 295,
+              "sell_lots": 178,
+              "net_lots": 117,
+              "share_pct": "0.9%"
+            },
+            {
+              "broker_name": "國票-敦北法人",
+              "buy_lots": 98,
+              "sell_lots": 28,
+              "net_lots": 70,
+              "share_pct": "0.54%"
+            },
+            {
+              "broker_name": "兆豐證券",
+              "buy_lots": 119,
+              "sell_lots": 51,
+              "net_lots": 68,
+              "share_pct": "0.53%"
+            },
+            {
+              "broker_name": "國票證券",
+              "buy_lots": 103,
+              "sell_lots": 47,
+              "net_lots": 56,
+              "share_pct": "0.43%"
+            },
+            {
+              "broker_name": "港商麥格理",
+              "buy_lots": 66,
+              "sell_lots": 10,
+              "net_lots": 56,
+              "share_pct": "0.43%"
+            }
+          ],
+          "sellers": [
+            {
+              "broker_name": "美商高盛",
+              "buy_lots": 530,
+              "sell_lots": 967,
+              "net_lots": -437,
+              "share_pct": "3.38%"
+            },
+            {
+              "broker_name": "台灣摩根士丹利",
+              "buy_lots": 974,
+              "sell_lots": 1386,
+              "net_lots": -412,
+              "share_pct": "3.19%"
+            },
+            {
+              "broker_name": "美林",
+              "buy_lots": 243,
+              "sell_lots": 390,
+              "net_lots": -147,
+              "share_pct": "1.14%"
+            },
+            {
+              "broker_name": "華南永昌",
+              "buy_lots": 50,
+              "sell_lots": 157,
+              "net_lots": -107,
+              "share_pct": "0.83%"
+            },
+            {
+              "broker_name": "凱基-桃園",
+              "buy_lots": 0,
+              "sell_lots": 103,
+              "net_lots": -103,
+              "share_pct": "0.8%"
+            },
+            {
+              "broker_name": "花旗環球",
+              "buy_lots": 52,
+              "sell_lots": 147,
+              "net_lots": -95,
+              "share_pct": "0.73%"
+            },
+            {
+              "broker_name": "香港上海匯豐",
+              "buy_lots": 21,
+              "sell_lots": 110,
+              "net_lots": -89,
+              "share_pct": "0.69%"
+            },
+            {
+              "broker_name": "凱基-永和",
+              "buy_lots": 1,
+              "sell_lots": 62,
+              "net_lots": -61,
+              "share_pct": "0.47%"
+            },
+            {
+              "broker_name": "元大-土城永寧",
+              "buy_lots": 53,
+              "sell_lots": 113,
+              "net_lots": -60,
+              "share_pct": "0.46%"
+            },
+            {
+              "broker_name": "凱基-信義",
+              "buy_lots": 64,
+              "sell_lots": 121,
+              "net_lots": -57,
+              "share_pct": "0.44%"
+            }
+          ]
+        }
+      },
+      "recent_prices": [
+        {
+          "date": "2026-12-17",
+          "close": 5505.0,
+          "spread": 500.0,
+          "volume_lots": 1917.0,
+          "foreign_lots": null,
+          "trust_lots": null,
+          "dealer_lots": null
+        },
+        {
+          "date": "2026-12-16",
+          "close": 5005.0,
+          "spread": 205.0,
+          "volume_lots": 2730.0,
+          "foreign_lots": -569,
+          "trust_lots": 237,
+          "dealer_lots": 101
+        },
+        {
+          "date": "2026-12-15",
+          "close": 4800.0,
+          "spread": -225.0,
+          "volume_lots": 1517.0,
+          "foreign_lots": -418,
+          "trust_lots": 430,
+          "dealer_lots": 17
+        },
+        {
+          "date": "2026-12-14",
+          "close": 5025.0,
+          "spread": 305.0,
+          "volume_lots": 2243.0,
+          "foreign_lots": -561,
+          "trust_lots": 560,
+          "dealer_lots": -22
+        },
+        {
+          "date": "2026-12-11",
+          "close": 4720.0,
+          "spread": -380.0,
+          "volume_lots": 2448.0,
+          "foreign_lots": 53,
+          "trust_lots": 330,
+          "dealer_lots": -4
+        },
+        {
+          "date": "2026-12-10",
+          "close": 5100.0,
+          "spread": 460.0,
+          "volume_lots": 1417.0,
+          "foreign_lots": -220,
+          "trust_lots": 357,
+          "dealer_lots": -43
+        },
+        {
+          "date": "2026-12-09",
+          "close": 4640.0,
+          "spread": -240.0,
+          "volume_lots": 477.0,
+          "foreign_lots": -65,
+          "trust_lots": -4,
+          "dealer_lots": 6
+        },
+        {
+          "date": "2026-12-08",
+          "close": 4880.0,
+          "spread": 290.0,
+          "volume_lots": 712.0,
+          "foreign_lots": 162,
+          "trust_lots": 0,
+          "dealer_lots": 15
+        },
+        {
+          "date": "2026-12-07",
+          "close": 4590.0,
+          "spread": -510.0,
+          "volume_lots": 540.0,
+          "foreign_lots": 127,
+          "trust_lots": 1,
+          "dealer_lots": 52
+        },
+        {
+          "date": "2026-12-04",
+          "close": 5100.0,
+          "spread": -315.0,
+          "volume_lots": 556.0,
+          "foreign_lots": -77,
+          "trust_lots": 9,
+          "dealer_lots": 109
+        }
+      ]
+    },
+    {
+      "stock_id": "3715",
+      "stock_name": "定穎投控",
+      "industry": "",
+      "market": "TWSE",
+      "generated_at_tw": "2026-12-17 14:49:22",
+      "latest_price_date": "2026-12-17",
+      "latest_broker_date": "2026-12-16",
+      "latest_close": 170.0,
+      "latest_spread": 10.5,
+      "latest_pct_change": 6.58,
+      "latest_volume_lots": 37494.0,
+      "window_days": [
+        1,
+        3,
+        5,
+        10
+      ],
+      "data_source": "證交所 / 櫃買中心官方 OpenAPI + 公開券商分點 (eBrokerDJ)",
+      "watch_brokers": [
+        {
+          "id": "9871",
+          "bhid": "9800",
+          "name": "元大-忠孝",
+          "windows": {
+            "1": {
+              "buy_lots": 11,
+              "sell_lots": 13,
+              "net_lots": -2,
+              "rank_info": null
+            },
+            "3": {
+              "buy_lots": 137,
+              "sell_lots": 136,
+              "net_lots": 1,
+              "rank_info": null
+            },
+            "5": {
+              "buy_lots": 148,
+              "sell_lots": 148,
+              "net_lots": 0,
+              "rank_info": null
+            },
+            "10": {
+              "buy_lots": 215,
+              "sell_lots": 226,
+              "net_lots": -11,
+              "rank_info": null
+            }
+          },
+          "daily": [
+            {
+              "date": "2026-12-16",
+              "buy_lots": 11,
+              "sell_lots": 13,
+              "net_lots": -2,
+              "close": 159.5
+            },
+            {
+              "date": "2026-12-15",
+              "buy_lots": 57,
+              "sell_lots": 56,
+              "net_lots": 1,
+              "close": 148.0
+            },
+            {
+              "date": "2026-12-14",
+              "buy_lots": 69,
+              "sell_lots": 67,
+              "net_lots": 2,
+              "close": 148.5
+            },
+            {
+              "date": "2026-12-11",
+              "buy_lots": 11,
+              "sell_lots": 0,
+              "net_lots": 11,
+              "close": 155.5
+            },
+            {
+              "date": "2026-12-10",
+              "buy_lots": 0,
+              "sell_lots": 12,
+              "net_lots": -12,
+              "close": 162.5
+            },
+            {
+              "date": "2026-12-09",
+              "buy_lots": 15,
+              "sell_lots": 20,
+              "net_lots": -5,
+              "close": 148.0
+            },
+            {
+              "date": "2026-12-08",
+              "buy_lots": 11,
+              "sell_lots": 7,
+              "net_lots": 4,
+              "close": 144.5
+            },
+            {
+              "date": "2026-12-07",
+              "buy_lots": 9,
+              "sell_lots": 9,
+              "net_lots": 0,
+              "close": 145.5
+            },
+            {
+              "date": "2026-12-04",
+              "buy_lots": 23,
+              "sell_lots": 13,
+              "net_lots": 10,
+              "close": 160.0
+            },
+            {
+              "date": "2026-12-03",
+              "buy_lots": 9,
+              "sell_lots": 29,
+              "net_lots": -20,
+              "close": 172.0
+            }
+          ]
+        },
+        {
+          "id": "9A92",
+          "bhid": "9A00",
+          "name": "永豐金-萬盛",
+          "windows": {
+            "1": {
+              "buy_lots": 64,
+              "sell_lots": 74,
+              "net_lots": -10,
+              "rank_info": null
+            },
+            "3": {
+              "buy_lots": 182,
+              "sell_lots": 175,
+              "net_lots": 7,
+              "rank_info": null
+            },
+            "5": {
+              "buy_lots": 187,
+              "sell_lots": 198,
+              "net_lots": -11,
+              "rank_info": null
+            },
+            "10": {
+              "buy_lots": 422,
+              "sell_lots": 396,
+              "net_lots": 26,
+              "rank_info": null
+            }
+          },
+          "daily": [
+            {
+              "date": "2026-12-16",
+              "buy_lots": 64,
+              "sell_lots": 74,
+              "net_lots": -10,
+              "close": 159.5
+            },
+            {
+              "date": "2026-12-15",
+              "buy_lots": 43,
+              "sell_lots": 76,
+              "net_lots": -33,
+              "close": 148.0
+            },
+            {
+              "date": "2026-12-14",
+              "buy_lots": 75,
+              "sell_lots": 25,
+              "net_lots": 50,
+              "close": 148.5
+            },
+            {
+              "date": "2026-12-11",
+              "buy_lots": 5,
+              "sell_lots": 19,
+              "net_lots": -14,
+              "close": 155.5
+            },
+            {
+              "date": "2026-12-10",
+              "buy_lots": 0,
+              "sell_lots": 4,
+              "net_lots": -4,
+              "close": 162.5
+            },
+            {
+              "date": "2026-12-09",
+              "buy_lots": 33,
+              "sell_lots": 42,
+              "net_lots": -9,
+              "close": 148.0
+            },
+            {
+              "date": "2026-12-08",
+              "buy_lots": 33,
+              "sell_lots": 28,
+              "net_lots": 5,
+              "close": 144.5
+            },
+            {
+              "date": "2026-12-07",
+              "buy_lots": 48,
+              "sell_lots": 28,
+              "net_lots": 20,
+              "close": 145.5
+            },
+            {
+              "date": "2026-12-04",
+              "buy_lots": 38,
+              "sell_lots": 23,
+              "net_lots": 15,
+              "close": 160.0
+            },
+            {
+              "date": "2026-12-03",
+              "buy_lots": 83,
+              "sell_lots": 77,
+              "net_lots": 6,
+              "close": 172.0
+            }
+          ]
+        }
+      ],
+      "windows": {
+        "1": {
+          "days": 1,
+          "requested_days": 1,
+          "start_date": "2026-12-16",
+          "end_date": "2026-12-16",
+          "buyers": [
+            {
+              "broker_name": "美商高盛",
+              "buy_lots": 2163,
+              "sell_lots": 1368,
+              "net_lots": 795,
+              "share_pct": "1.99%"
+            },
+            {
+              "broker_name": "元大-松江",
+              "buy_lots": 583,
+              "sell_lots": 23,
+              "net_lots": 560,
+              "share_pct": "1.4%"
+            },
+            {
+              "broker_name": "台灣摩根士丹利",
+              "buy_lots": 2047,
+              "sell_lots": 1502,
+              "net_lots": 545,
+              "share_pct": "1.36%"
+            },
+            {
+              "broker_name": "摩根大通",
+              "buy_lots": 882,
+              "sell_lots": 478,
+              "net_lots": 404,
+              "share_pct": "1.01%"
+            },
+            {
+              "broker_name": "台新-新莊",
+              "buy_lots": 309,
+              "sell_lots": 19,
+              "net_lots": 290,
+              "share_pct": "0.73%"
+            },
+            {
+              "broker_name": "富邦證券",
+              "buy_lots": 508,
+              "sell_lots": 235,
+              "net_lots": 273,
+              "share_pct": "0.68%"
+            },
+            {
+              "broker_name": "永豐金-敦北",
+              "buy_lots": 220,
+              "sell_lots": 16,
+              "net_lots": 204,
+              "share_pct": "0.51%"
+            },
+            {
+              "broker_name": "國票-天祥",
+              "buy_lots": 209,
+              "sell_lots": 9,
+              "net_lots": 200,
+              "share_pct": "0.5%"
+            },
+            {
+              "broker_name": "富邦-板橋",
+              "buy_lots": 246,
+              "sell_lots": 50,
+              "net_lots": 196,
+              "share_pct": "0.49%"
+            },
+            {
+              "broker_name": "元大-中和",
+              "buy_lots": 162,
+              "sell_lots": 36,
+              "net_lots": 126,
+              "share_pct": "0.32%"
+            }
+          ],
+          "sellers": [
+            {
+              "broker_name": "凱基-城中",
+              "buy_lots": 358,
+              "sell_lots": 2117,
+              "net_lots": -1759,
+              "share_pct": "4.4%"
+            },
+            {
+              "broker_name": "新加坡商瑞銀",
+              "buy_lots": 257,
+              "sell_lots": 713,
+              "net_lots": -456,
+              "share_pct": "1.14%"
+            },
+            {
+              "broker_name": "美林",
+              "buy_lots": 445,
+              "sell_lots": 709,
+              "net_lots": -264,
+              "share_pct": "0.66%"
+            },
+            {
+              "broker_name": "富邦-台北",
+              "buy_lots": 112,
+              "sell_lots": 362,
+              "net_lots": -250,
+              "share_pct": "0.63%"
+            },
+            {
+              "broker_name": "永豐金-信義",
+              "buy_lots": 5,
+              "sell_lots": 242,
+              "net_lots": -237,
+              "share_pct": "0.59%"
+            },
+            {
+              "broker_name": "永豐金證券",
+              "buy_lots": 950,
+              "sell_lots": 1084,
+              "net_lots": -134,
+              "share_pct": "0.34%"
+            },
+            {
+              "broker_name": "凱基-台北",
+              "buy_lots": 1988,
+              "sell_lots": 2115,
+              "net_lots": -127,
+              "share_pct": "0.32%"
+            },
+            {
+              "broker_name": "永豐金-竹科",
+              "buy_lots": 29,
+              "sell_lots": 147,
+              "net_lots": -118,
+              "share_pct": "0.3%"
+            },
+            {
+              "broker_name": "台新-世貿",
+              "buy_lots": 11,
+              "sell_lots": 129,
+              "net_lots": -118,
+              "share_pct": "0.3%"
+            },
+            {
+              "broker_name": "國泰-敦南",
+              "buy_lots": 926,
+              "sell_lots": 1039,
+              "net_lots": -113,
+              "share_pct": "0.28%"
+            }
+          ]
+        },
+        "3": {
+          "days": 3,
+          "requested_days": 3,
+          "start_date": "2026-12-14",
+          "end_date": "2026-12-16",
+          "buyers": [
+            {
+              "broker_name": "美商高盛",
+              "buy_lots": 4130,
+              "sell_lots": 3393,
+              "net_lots": 737,
+              "share_pct": "0.67%"
+            },
+            {
+              "broker_name": "元大-松江",
+              "buy_lots": 623,
+              "sell_lots": 56,
+              "net_lots": 567,
+              "share_pct": "0.51%"
+            },
+            {
+              "broker_name": "富邦-建國",
+              "buy_lots": 770,
+              "sell_lots": 342,
+              "net_lots": 428,
+              "share_pct": "0.39%"
+            },
+            {
+              "broker_name": "凱基",
+              "buy_lots": 407,
+              "sell_lots": 74,
+              "net_lots": 333,
+              "share_pct": "0.3%"
+            },
+            {
+              "broker_name": "台新",
+              "buy_lots": 1604,
+              "sell_lots": 1275,
+              "net_lots": 329,
+              "share_pct": "0.3%"
+            },
+            {
+              "broker_name": "台新-新莊",
+              "buy_lots": 673,
+              "sell_lots": 381,
+              "net_lots": 292,
+              "share_pct": "0.26%"
+            },
+            {
+              "broker_name": "新光-台南",
+              "buy_lots": 526,
+              "sell_lots": 264,
+              "net_lots": 262,
+              "share_pct": "0.24%"
+            },
+            {
+              "broker_name": "花旗環球",
+              "buy_lots": 652,
+              "sell_lots": 392,
+              "net_lots": 260,
+              "share_pct": "0.24%"
+            },
+            {
+              "broker_name": "港商野村",
+              "buy_lots": 419,
+              "sell_lots": 165,
+              "net_lots": 254,
+              "share_pct": "0.23%"
+            },
+            {
+              "broker_name": "康和",
+              "buy_lots": 459,
+              "sell_lots": 242,
+              "net_lots": 217,
+              "share_pct": "0.2%"
+            }
+          ],
+          "sellers": [
+            {
+              "broker_name": "凱基-城中",
+              "buy_lots": 940,
+              "sell_lots": 2406,
+              "net_lots": -1466,
+              "share_pct": "1.33%"
+            },
+            {
+              "broker_name": "新加坡商瑞銀",
+              "buy_lots": 1262,
+              "sell_lots": 2146,
+              "net_lots": -884,
+              "share_pct": "0.8%"
+            },
+            {
+              "broker_name": "摩根大通",
+              "buy_lots": 2133,
+              "sell_lots": 2979,
+              "net_lots": -846,
+              "share_pct": "0.77%"
+            },
+            {
+              "broker_name": "台灣摩根士丹利",
+              "buy_lots": 6139,
+              "sell_lots": 6862,
+              "net_lots": -723,
+              "share_pct": "0.65%"
+            },
+            {
+              "broker_name": "凱基-台北",
+              "buy_lots": 5144,
+              "sell_lots": 5846,
+              "net_lots": -702,
+              "share_pct": "0.64%"
+            },
+            {
+              "broker_name": "美林",
+              "buy_lots": 1873,
+              "sell_lots": 2434,
+              "net_lots": -561,
+              "share_pct": "0.51%"
+            },
+            {
+              "broker_name": "凱基-文心",
+              "buy_lots": 14,
+              "sell_lots": 432,
+              "net_lots": -418,
+              "share_pct": "0.38%"
+            },
+            {
+              "broker_name": "元大證券",
+              "buy_lots": 14707,
+              "sell_lots": 14956,
+              "net_lots": -249,
+              "share_pct": "0.23%"
+            },
+            {
+              "broker_name": "永豐金-信義",
+              "buy_lots": 71,
+              "sell_lots": 297,
+              "net_lots": -226,
+              "share_pct": "0.2%"
+            },
+            {
+              "broker_name": "永豐金證券",
+              "buy_lots": 1974,
+              "sell_lots": 2195,
+              "net_lots": -221,
+              "share_pct": "0.2%"
+            }
+          ]
+        },
+        "5": {
+          "days": 5,
+          "requested_days": 5,
+          "start_date": "2026-12-10",
+          "end_date": "2026-12-16",
+          "buyers": [
+            {
+              "broker_name": "美商高盛",
+              "buy_lots": 5185,
+              "sell_lots": 4182,
+              "net_lots": 1003,
+              "share_pct": "0.71%"
+            },
+            {
+              "broker_name": "元大證券",
+              "buy_lots": 18605,
+              "sell_lots": 17854,
+              "net_lots": 751,
+              "share_pct": "0.53%"
+            },
+            {
+              "broker_name": "元大-松江",
+              "buy_lots": 625,
+              "sell_lots": 84,
+              "net_lots": 541,
+              "share_pct": "0.38%"
+            },
+            {
+              "broker_name": "大昌-樹林",
+              "buy_lots": 558,
+              "sell_lots": 62,
+              "net_lots": 496,
+              "share_pct": "0.35%"
+            },
+            {
+              "broker_name": "富邦-建國",
+              "buy_lots": 899,
+              "sell_lots": 463,
+              "net_lots": 436,
+              "share_pct": "0.31%"
+            },
+            {
+              "broker_name": "中國信託",
+              "buy_lots": 1068,
+              "sell_lots": 648,
+              "net_lots": 420,
+              "share_pct": "0.3%"
+            },
+            {
+              "broker_name": "凱基",
+              "buy_lots": 408,
+              "sell_lots": 84,
+              "net_lots": 324,
+              "share_pct": "0.23%"
+            },
+            {
+              "broker_name": "台新",
+              "buy_lots": 1840,
+              "sell_lots": 1544,
+              "net_lots": 296,
+              "share_pct": "0.21%"
+            },
+            {
+              "broker_name": "台新-新莊",
+              "buy_lots": 729,
+              "sell_lots": 437,
+              "net_lots": 292,
+              "share_pct": "0.21%"
+            },
+            {
+              "broker_name": "凱基-敦北",
+              "buy_lots": 341,
+              "sell_lots": 59,
+              "net_lots": 282,
+              "share_pct": "0.2%"
+            }
+          ],
+          "sellers": [
+            {
+              "broker_name": "台灣摩根士丹利",
+              "buy_lots": 6941,
+              "sell_lots": 8102,
+              "net_lots": -1161,
+              "share_pct": "0.83%"
+            },
+            {
+              "broker_name": "新加坡商瑞銀",
+              "buy_lots": 1834,
+              "sell_lots": 2754,
+              "net_lots": -920,
+              "share_pct": "0.65%"
+            },
+            {
+              "broker_name": "摩根大通",
+              "buy_lots": 4316,
+              "sell_lots": 4948,
+              "net_lots": -632,
+              "share_pct": "0.45%"
+            },
+            {
+              "broker_name": "美林",
+              "buy_lots": 2647,
+              "sell_lots": 3158,
+              "net_lots": -511,
+              "share_pct": "0.36%"
+            },
+            {
+              "broker_name": "凱基-台北",
+              "buy_lots": 6599,
+              "sell_lots": 7088,
+              "net_lots": -489,
+              "share_pct": "0.35%"
+            },
+            {
+              "broker_name": "國票-安和",
+              "buy_lots": 402,
+              "sell_lots": 799,
+              "net_lots": -397,
+              "share_pct": "0.28%"
+            },
+            {
+              "broker_name": "合庫-新竹",
+              "buy_lots": 64,
+              "sell_lots": 396,
+              "net_lots": -332,
+              "share_pct": "0.24%"
+            },
+            {
+              "broker_name": "永豐金-信義",
+              "buy_lots": 87,
+              "sell_lots": 368,
+              "net_lots": -281,
+              "share_pct": "0.2%"
+            },
+            {
+              "broker_name": "凱基-信義",
+              "buy_lots": 445,
+              "sell_lots": 692,
+              "net_lots": -247,
+              "share_pct": "0.18%"
+            },
+            {
+              "broker_name": "台新-世貿",
+              "buy_lots": 27,
+              "sell_lots": 248,
+              "net_lots": -221,
+              "share_pct": "0.16%"
+            }
+          ]
+        },
+        "10": {
+          "days": 10,
+          "requested_days": 10,
+          "start_date": "2026-12-03",
+          "end_date": "2026-12-16",
+          "buyers": [
+            {
+              "broker_name": "中國信託-忠孝",
+              "buy_lots": 2453,
+              "sell_lots": 376,
+              "net_lots": 2077,
+              "share_pct": "0.73%"
+            },
+            {
+              "broker_name": "台灣摩根士丹利",
+              "buy_lots": 14423,
+              "sell_lots": 13051,
+              "net_lots": 1372,
+              "share_pct": "0.48%"
+            },
+            {
+              "broker_name": "富邦-建國",
+              "buy_lots": 1855,
+              "sell_lots": 944,
+              "net_lots": 911,
+              "share_pct": "0.32%"
+            },
+            {
+              "broker_name": "國票-天祥",
+              "buy_lots": 983,
+              "sell_lots": 78,
+              "net_lots": 905,
+              "share_pct": "0.32%"
+            },
+            {
+              "broker_name": "花旗環球",
+              "buy_lots": 1630,
+              "sell_lots": 752,
+              "net_lots": 878,
+              "share_pct": "0.31%"
+            },
+            {
+              "broker_name": "永豐金證券",
+              "buy_lots": 6353,
+              "sell_lots": 5674,
+              "net_lots": 679,
+              "share_pct": "0.24%"
+            },
+            {
+              "broker_name": "元大-松江",
+              "buy_lots": 693,
+              "sell_lots": 179,
+              "net_lots": 514,
+              "share_pct": "0.18%"
+            },
+            {
+              "broker_name": "大昌-樹林",
+              "buy_lots": 605,
+              "sell_lots": 112,
+              "net_lots": 493,
+              "share_pct": "0.17%"
+            },
+            {
+              "broker_name": "摩根大通",
+              "buy_lots": 6886,
+              "sell_lots": 6561,
+              "net_lots": 325,
+              "share_pct": "0.11%"
+            },
+            {
+              "broker_name": "中國信託",
+              "buy_lots": 1535,
+              "sell_lots": 1231,
+              "net_lots": 304,
+              "share_pct": "0.11%"
+            }
+          ],
+          "sellers": [
+            {
+              "broker_name": "群益金鼎",
+              "buy_lots": 2644,
+              "sell_lots": 5794,
+              "net_lots": -3150,
+              "share_pct": "1.11%"
+            },
+            {
+              "broker_name": "富邦證券",
+              "buy_lots": 4255,
+              "sell_lots": 6322,
+              "net_lots": -2067,
+              "share_pct": "0.73%"
+            },
+            {
+              "broker_name": "凱基-信義",
+              "buy_lots": 1556,
+              "sell_lots": 3399,
+              "net_lots": -1843,
+              "share_pct": "0.65%"
+            },
+            {
+              "broker_name": "新加坡商瑞銀",
+              "buy_lots": 4362,
+              "sell_lots": 6008,
+              "net_lots": -1646,
+              "share_pct": "0.58%"
+            },
+            {
+              "broker_name": "凱基-台北",
+              "buy_lots": 14215,
+              "sell_lots": 15160,
+              "net_lots": -945,
+              "share_pct": "0.33%"
+            },
+            {
+              "broker_name": "美林",
+              "buy_lots": 4474,
+              "sell_lots": 5191,
+              "net_lots": -717,
+              "share_pct": "0.25%"
+            },
+            {
+              "broker_name": "國票-安和",
+              "buy_lots": 1766,
+              "sell_lots": 2427,
+              "net_lots": -661,
+              "share_pct": "0.23%"
+            },
+            {
+              "broker_name": "華南永昌",
+              "buy_lots": 1144,
+              "sell_lots": 1710,
+              "net_lots": -566,
+              "share_pct": "0.2%"
+            },
+            {
+              "broker_name": "統一",
+              "buy_lots": 2422,
+              "sell_lots": 2965,
+              "net_lots": -543,
+              "share_pct": "0.19%"
+            },
+            {
+              "broker_name": "港商野村",
+              "buy_lots": 763,
+              "sell_lots": 1123,
+              "net_lots": -360,
+              "share_pct": "0.13%"
+            }
+          ]
+        }
+      },
+      "recent_prices": [
+        {
+          "date": "2026-12-17",
+          "close": 170.0,
+          "spread": 10.5,
+          "volume_lots": 37494.0,
+          "foreign_lots": null,
+          "trust_lots": null,
+          "dealer_lots": null
+        },
+        {
+          "date": "2026-12-16",
+          "close": 159.5,
+          "spread": 11.5,
+          "volume_lots": 39977.0,
+          "foreign_lots": 1036,
+          "trust_lots": 0,
+          "dealer_lots": 443
+        },
+        {
+          "date": "2026-12-15",
+          "close": 148.0,
+          "spread": -0.5,
+          "volume_lots": 31912.0,
+          "foreign_lots": -19,
+          "trust_lots": 0,
+          "dealer_lots": 25
+        },
+        {
+          "date": "2026-12-14",
+          "close": 148.5,
+          "spread": -7.0,
+          "volume_lots": 38565.0,
+          "foreign_lots": -3896,
+          "trust_lots": 0,
+          "dealer_lots": 13
+        },
+        {
+          "date": "2026-12-11",
+          "close": 155.5,
+          "spread": -7.0,
+          "volume_lots": 25271.0,
+          "foreign_lots": 582,
+          "trust_lots": 1,
+          "dealer_lots": -358
+        },
+        {
+          "date": "2026-12-10",
+          "close": 162.5,
+          "spread": 14.5,
+          "volume_lots": 4815.0,
+          "foreign_lots": -327,
+          "trust_lots": 0,
+          "dealer_lots": 324
+        },
+        {
+          "date": "2026-12-09",
+          "close": 148.0,
+          "spread": 3.5,
+          "volume_lots": 26535.0,
+          "foreign_lots": -855,
+          "trust_lots": 1,
+          "dealer_lots": -125
+        },
+        {
+          "date": "2026-12-08",
+          "close": 144.5,
+          "spread": -1.0,
+          "volume_lots": 24263.0,
+          "foreign_lots": -5282,
+          "trust_lots": 0,
+          "dealer_lots": 223
+        },
+        {
+          "date": "2026-12-07",
+          "close": 145.5,
+          "spread": -14.5,
+          "volume_lots": 26587.0,
+          "foreign_lots": 2273,
+          "trust_lots": 0,
+          "dealer_lots": -102
+        },
+        {
+          "date": "2026-12-04",
+          "close": 160.0,
+          "spread": -12.0,
+          "volume_lots": 29508.0,
+          "foreign_lots": 5545,
+          "trust_lots": 0,
+          "dealer_lots": -284
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

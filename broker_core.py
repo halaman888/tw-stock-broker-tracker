@@ -1,7 +1,10 @@
-"""Core data-fetching and resolution logic for Taiwan Stock Broker-Branch Tracker.
+"""Core data-fetching and resolution engine for Taiwan Stock Broker-Branch Tracker (v3).
 
-Shared by both local/container server (server.py) and Vercel serverless handler (api/index.py).
-Zero external dependencies (Python 3 standard library only).
+Features:
+  - 100% official TWSE/TPEx OpenAPI + multi-mirror MoneyDJ/eBrokerDJ (zero FinMind IP rate limit)
+  - Fixed 1-day & 3-day windows + two user-customizable trading-day windows (w3, w4; default 5 & 10, up to 120)
+  - Extended single-broker history (up to 120+ trading days via custom D/E date range)
+  - Zero external dependencies (Python 3 standard library only)
 """
 
 from __future__ import annotations
@@ -9,17 +12,16 @@ from __future__ import annotations
 import concurrent.futures
 import datetime as dt
 import json
-import os
 import re
 import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections import defaultdict
 from typing import Any
 
-FINMIND_V4_DATA = "https://api.finmindtrade.com/api/v4/data"
+TWSE_ALL_URL = "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"
+TPEX_ALL_URL = "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"
 EBROKER_MIRRORS = [
     "https://5850web.moneydj.com",
     "https://jdata.yuanta.com.tw",
@@ -28,13 +30,14 @@ EBROKER_MIRRORS = [
 ]
 USER_AGENT = "curl/8.5.0"
 TW_TZ = dt.timezone(dt.timedelta(hours=8))
-WINDOWS = [1, 3, 5, 10]
 CACHE_TTL_SECONDS = 300
+MAX_CUSTOM_DAYS = 120
 
 DEFAULT_WATCH_BROKERS = [
     {"id": "9871", "bhid": "9800", "name": "元大-忠孝"},
     {"id": "9A92", "bhid": "9A00", "name": "永豐金-萬盛"},
 ]
+DEFAULT_CUSTOM_WINDOWS = (5, 10)
 
 
 def http_get(url: str, headers: dict[str, str] | None = None, timeout: int = 12) -> bytes:
@@ -46,35 +49,25 @@ def http_get(url: str, headers: dict[str, str] | None = None, timeout: int = 12)
         return resp.read()
 
 
-def ebroker_get(path: str, timeout: int = 10) -> str:
+def ebroker_get(path: str, timeout: int = 10, decode: str = "big5") -> str:
     last_err: Exception | None = None
     for base in EBROKER_MIRRORS:
         try:
-            return http_get(f"{base}{path}", timeout=timeout).decode("big5", errors="ignore")
+            raw = http_get(f"{base}{path}", timeout=timeout)
+            return raw.decode(decode, errors="ignore")
         except Exception as exc:
             last_err = exc
     raise RuntimeError(f"所有公開分點鏡像站皆無法連線 ({path}): {last_err}")
 
 
-def finmind_get(url: str, params: dict[str, str], token: str | None = None) -> dict[str, Any]:
-    full_url = f"{url}?{urllib.parse.urlencode(params)}"
-    headers = {"Authorization": f"Bearer {token}"} if token else None
-    try:
-        raw = http_get(full_url, headers=headers, timeout=15)
-        return json.loads(raw.decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        body = exc.read().decode("utf-8", errors="ignore")
-        try:
-            return json.loads(body)
-        except json.JSONDecodeError:
-            return {"status": exc.code, "msg": body, "data": []}
-
-
 def parse_int(text: str) -> int:
-    cleaned = text.replace(",", "").replace("+", "").strip()
+    cleaned = str(text or "").replace(",", "").replace("+", "").strip()
     if not cleaned or cleaned in ("--", "-0"):
         return 0
-    return int(float(cleaned))
+    try:
+        return int(round(float(cleaned)))
+    except ValueError:
+        return 0
 
 
 def fmt_ebroker_date(iso_date: str) -> str:
@@ -82,8 +75,35 @@ def fmt_ebroker_date(iso_date: str) -> str:
     return f"{int(y)}-{int(m)}-{int(d)}"
 
 
+def decode_broker_id(raw: str) -> str:
+    s = str(raw or "").strip()
+    if re.fullmatch(r"[0-9a-fA-F]{16}", s):
+        return "".join(chr(int(s[i : i + 4], 16)) for i in range(0, 16, 4))
+    return s
+
+
+def normalize_windows(raw_windows: Any = None, w3: Any = None, w4: Any = None) -> list[int]:
+    """Always returns [1, 3, customA, customB] with clamped 1..120 trading days."""
+    c3, c4 = DEFAULT_CUSTOM_WINDOWS
+    if isinstance(raw_windows, (list, tuple)) and len(raw_windows) >= 4:
+        c3, c4 = raw_windows[2], raw_windows[3]
+    if w3 is not None:
+        c3 = w3
+    if w4 is not None:
+        c4 = w4
+
+    def clamp(val: Any, fallback: int) -> int:
+        try:
+            n = int(val)
+        except (TypeError, ValueError):
+            return fallback
+        return max(1, min(MAX_CUSTOM_DAYS, n))
+
+    return [1, 3, clamp(c3, DEFAULT_CUSTOM_WINDOWS[0]), clamp(c4, DEFAULT_CUSTOM_WINDOWS[1])]
+
+
 class DirectoryCache:
-    """In-memory cache for FinMind stock directory and broker directory."""
+    """In-memory cache for official TWSE/TPEx stock directory and MoneyDJ broker directory."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -97,118 +117,114 @@ class DirectoryCache:
     def ensure_loaded(self) -> None:
         with self._lock:
             now = time.time()
-            if self.stocks and (now - self._loaded_at < 6 * 3600):
+            if self.stocks and self.brokers and (now - self._loaded_at < 6 * 3600):
                 return
-            token = os.environ.get("FINMIND_TOKEN", "").strip() or None
-            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-                f_stocks = pool.submit(
-                    finmind_get, FINMIND_V4_DATA, {"dataset": "TaiwanStockInfo"}, token
-                )
-                f_brokers = pool.submit(
-                    finmind_get,
-                    FINMIND_V4_DATA,
-                    {"dataset": "TaiwanSecuritiesTraderInfo"},
-                    token,
-                )
-                raw_stocks = f_stocks.result().get("data", [])
-                raw_brokers = f_brokers.result().get("data", [])
 
-            latest_global_date = max((r.get("date", "") for r in raw_stocks), default="")
+            with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+                f_twse = pool.submit(self._fetch_json_safe, TWSE_ALL_URL)
+                f_tpex = pool.submit(self._fetch_json_safe, TPEX_ALL_URL)
+                f_brokers = pool.submit(self._fetch_brokers_safe)
+                twse_list = f_twse.result()
+                tpex_list = f_tpex.result()
+                broker_dict = f_brokers.result()
+
             by_id: dict[str, dict[str, Any]] = {}
-            for row in raw_stocks:
-                sid = str(row.get("stock_id", "")).strip()
-                sname = str(row.get("stock_name", "")).strip()
-                if not sid or not sname:
+            if isinstance(twse_list, list):
+                for row in twse_list:
+                    sid = str(row.get("Code", "")).strip()
+                    sname = str(row.get("Name", "")).strip()
+                    if sid and sname:
+                        by_id[sid] = {
+                            "stock_id": sid,
+                            "stock_name": sname,
+                            "type": "TWSE",
+                            "industry": "",
+                        }
+            if isinstance(tpex_list, list):
+                for row in tpex_list:
+                    sid = str(row.get("SecuritiesCompanyCode", "")).strip()
+                    sname = str(row.get("CompanyAbbreviation", "")).strip()
+                    if sid and sname and sid not in by_id:
+                        by_id[sid] = {
+                            "stock_id": sid,
+                            "stock_name": sname,
+                            "type": "TPEx",
+                            "industry": "",
+                        }
+
+            if by_id:
+                self.stocks_by_id = by_id
+                self.stocks = sorted(
+                    by_id.values(),
+                    key=lambda s: (0 if re.fullmatch(r"\d{4}", s["stock_id"]) else 1, s["stock_id"]),
+                )
+
+            for b in DEFAULT_WATCH_BROKERS:
+                broker_dict.setdefault(b["id"], dict(b))
+            if broker_dict:
+                self.brokers_by_id = broker_dict
+                self.brokers = sorted(broker_dict.values(), key=lambda x: x["id"])
+
+            if self.stocks and self.brokers:
+                self._loaded_at = now
+
+    @staticmethod
+    def _fetch_json_safe(url: str) -> Any:
+        try:
+            return json.loads(http_get(url, timeout=12).decode("utf-8"))
+        except Exception:
+            return []
+
+    @staticmethod
+    def _fetch_brokers_safe() -> dict[str, dict[str, str]]:
+        by_id: dict[str, dict[str, str]] = {}
+        try:
+            js_text = ebroker_get("/z/js/zbrokerjs.djjs", timeout=10, decode="big5")
+            m = re.search(r"g_BrokerList\s*=\s*'([^']+)'", js_text)
+            if not m:
+                return by_id
+            for grp in m.group(1).split(";"):
+                items = grp.split("!")
+                if not items or "," not in items[0]:
                     continue
-                prev = by_id.get(sid)
-                if not prev or row.get("date", "") >= prev.get("date", ""):
-                    by_id[sid] = {
-                        "stock_id": sid,
-                        "stock_name": sname,
-                        "type": row.get("type", ""),
-                        "industry": row.get("industry_category", ""),
-                        "date": row.get("date", ""),
-                        "active": bool(
-                            latest_global_date
-                            and row.get("date", "") >= latest_global_date[:7]
-                        ),
-                    }
-            self.stocks_by_id = by_id
-            self.stocks = sorted(
-                by_id.values(),
-                key=lambda s: (
-                    0 if s["active"] else 1,
-                    0 if re.fullmatch(r"\d{4}", s["stock_id"]) else 1,
-                    s["stock_id"],
-                ),
-            )
+                hq_id = decode_broker_id(items[0].split(",", 1)[0])
+                for it in items[1:]:
+                    if "," not in it:
+                        continue
+                    bid_raw, bname = it.split(",", 1)
+                    bid = decode_broker_id(bid_raw)
+                    bname = bname.strip()
+                    if bid and bname and bid not in by_id:
+                        by_id[bid] = {"id": bid, "bhid": hq_id, "name": bname}
+        except Exception:
+            pass
+        return by_id
 
-            b_by_id: dict[str, dict[str, Any]] = {}
-            for row in raw_brokers:
-                bid = str(row.get("securities_trader_id", "")).strip()
-                bname = str(row.get("securities_trader", "")).strip()
-                if not bid or not bname:
-                    continue
-                b_by_id[bid] = {
-                    "id": bid,
-                    "name": bname,
-                    "address": row.get("address", ""),
-                }
-            for bid, b in b_by_id.items():
-                candidates = []
-                if len(bid) == 4:
-                    candidates.extend([bid[:3] + "0", bid[:2] + "00"])
-                bhid = bid
-                for cand in candidates:
-                    if cand in b_by_id and "-" not in b_by_id[cand]["name"]:
-                        bhid = cand
-                        break
-                else:
-                    for cand in candidates:
-                        if cand in b_by_id:
-                            bhid = cand
-                            break
-                b["bhid"] = bhid
-
-            self.brokers_by_id = b_by_id
-            self.brokers = sorted(b_by_id.values(), key=lambda x: x["id"])
-            self._loaded_at = now
-
-    def search_stocks(self, query: str, limit: int = 12) -> list[dict[str, Any]]:
+    def search_stocks(self, query: str, limit: int = 10) -> list[dict[str, Any]]:
         self.ensure_loaded()
-        q = query.strip()
+        q = query.strip().lower()
         if not q:
             return []
-        q_lower = q.lower()
         scored: list[tuple[int, dict[str, Any]]] = []
         for s in self.stocks:
-            sid = s["stock_id"]
-            sname = s["stock_name"]
-            sid_l = sid.lower()
-            sname_l = sname.lower()
+            sid_l = s["stock_id"].lower()
+            sname_l = s["stock_name"].lower()
             rank: int | None = None
-            if sid_l == q_lower:
+            if sid_l == q:
                 rank = 0
-            elif sname_l == q_lower:
-                rank = 1 if s["active"] else 6
-            elif sid_l.startswith(q_lower):
-                rank = 2 if s["active"] else 7
-            elif sname_l.startswith(q_lower):
-                rank = 3 if s["active"] else 8
-            elif q_lower in sname_l:
-                rank = 4 if s["active"] else 9
-            elif q_lower in sid_l:
-                rank = 5 if s["active"] else 10
+            elif sname_l == q:
+                rank = 1
+            elif sid_l.startswith(q):
+                rank = 2
+            elif sname_l.startswith(q):
+                rank = 3
+            elif q in sname_l:
+                rank = 4
+            elif q in sid_l:
+                rank = 5
             if rank is not None:
                 scored.append((rank, s))
-        scored.sort(
-            key=lambda item: (
-                item[0],
-                0 if item[1]["active"] else 1,
-                len(item[1]["stock_id"]),
-                item[1]["stock_id"],
-            )
-        )
+        scored.sort(key=lambda item: (item[0], len(item[1]["stock_id"]), item[1]["stock_id"]))
         return [item[1] for item in scored[:limit]]
 
     def resolve_stock(self, query: str) -> dict[str, Any] | None:
@@ -217,20 +233,19 @@ class DirectoryCache:
         if not q:
             return None
         m = re.search(r"(\d{4,6}[A-Za-z]?)", q)
-        if m and m.group(1) in self.stocks_by_id:
-            return self.stocks_by_id[m.group(1)]
-        matches = self.search_stocks(q, limit=5)
-        if not matches:
-            return None
-        active_matches = [s for s in matches if s["active"]]
-        return active_matches[0] if active_matches else matches[0]
+        if m:
+            code = m.group(1)
+            if code in self.stocks_by_id:
+                return self.stocks_by_id[code]
+            return {"stock_id": code, "stock_name": code, "type": "", "industry": ""}
+        matches = self.search_stocks(q, limit=1)
+        return matches[0] if matches else None
 
-    def search_brokers(self, query: str, limit: int = 12) -> list[dict[str, Any]]:
+    def search_brokers(self, query: str, limit: int = 10) -> list[dict[str, Any]]:
         self.ensure_loaded()
-        q = query.strip()
-        if not q:
+        q_norm = query.replace("-", "").replace(" ", "").strip().lower()
+        if not q_norm:
             return []
-        q_norm = q.replace("-", "").replace(" ", "").lower()
         scored: list[tuple[int, dict[str, Any]]] = []
         for b in self.brokers:
             bid_l = b["id"].lower()
@@ -271,12 +286,55 @@ class DirectoryCache:
 DIRECTORY = DirectoryCache()
 
 
-def fetch_ebroker_latest_date(stock_id: str) -> str | None:
-    html = ebroker_get(f"/z/zc/zco/zco.djhtm?a={stock_id}")
-    m = re.search(r"最後更新日[：:]\s*(\d{4})/(\d{2})/(\d{2})", html)
-    if not m:
-        return None
-    return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+def parse_czkc1_kbar(text: str) -> list[dict[str, Any]]:
+    parts = text.strip().split(" ")
+    if len(parts) < 6:
+        return []
+    dates = parts[0].split(",")
+    closes = parts[4].split(",")
+    vols = parts[5].split(",")
+    rows: list[dict[str, Any]] = []
+    for d_raw, c_raw, v_raw in zip(dates, closes, vols):
+        d_raw = d_raw.strip()
+        if not re.fullmatch(r"\d{4}/\d{2}/\d{2}", d_raw):
+            continue
+        try:
+            close = float(c_raw)
+        except ValueError:
+            continue
+        try:
+            vol = float(v_raw)
+        except ValueError:
+            vol = 0.0
+        prev = rows[-1]["close"] if rows else None
+        spread = round(close - prev, 2) if prev is not None else None
+        rows.append(
+            {
+                "date": d_raw.replace("/", "-"),
+                "close": close,
+                "spread": spread,
+                "volume_lots": vol,
+            }
+        )
+    return rows
+
+
+def parse_institutional_html(html: str) -> dict[str, dict[str, int]]:
+    out: dict[str, dict[str, int]] = {}
+    for r in re.findall(r"<tr[^>]*>(.*?)</tr>", html, re.S | re.I):
+        cells = [
+            re.sub(r"<[^>]+>", "", c).replace("&nbsp;", " ").strip()
+            for c in re.findall(r"<td[^>]*>(.*?)</td>", r, re.S | re.I)
+        ]
+        if len(cells) >= 4 and re.fullmatch(r"\d{3}/\d{2}/\d{2}", cells[0]):
+            y, m, d = cells[0].split("/")
+            iso = f"{int(y) + 1911}-{m}-{d}"
+            out[iso] = {
+                "foreign": parse_int(cells[1]),
+                "trust": parse_int(cells[2]),
+                "dealer": parse_int(cells[3]),
+            }
+    return out
 
 
 def fetch_ebroker_top10(
@@ -287,12 +345,11 @@ def fetch_ebroker_top10(
         f"?a={stock_id}&e={fmt_ebroker_date(start_iso)}&f={fmt_ebroker_date(end_iso)}"
     )
     html = ebroker_get(path)
-    rows = re.findall(r"<tr[^>]*>(.*?)</tr>", html, re.S | re.I)
     buyers: list[dict[str, Any]] = []
     sellers: list[dict[str, Any]] = []
-    for r in rows:
+    for r in re.findall(r"<tr[^>]*>(.*?)</tr>", html, re.S | re.I):
         cells = [
-            re.sub(r"<[^>]+>", "", c).strip()
+            re.sub(r"<[^>]+>", "", c).replace("&nbsp;", " ").strip()
             for c in re.findall(r"<td[^>]*>(.*?)</td>", r, re.S | re.I)
         ]
         if len(cells) != 10 or cells[0] == "買超券商":
@@ -321,18 +378,21 @@ def fetch_ebroker_top10(
 
 
 def fetch_ebroker_single_history(
-    stock_id: str, broker_id: str, bhid: str
+    stock_id: str, broker_id: str, bhid: str, start_iso: str, end_iso: str
 ) -> list[dict[str, Any]]:
-    path = f"/z/zc/zco/zco0/zco0.djhtm?a={stock_id}&b={broker_id}&BHID={bhid}"
+    path = (
+        f"/z/zc/zco/zco0/zco0.djhtm"
+        f"?A={stock_id}&BHID={bhid}&b={broker_id}"
+        f"&C=1&D={fmt_ebroker_date(start_iso)}&E={fmt_ebroker_date(end_iso)}&ver=V3"
+    )
     html = ebroker_get(path)
-    rows = re.findall(r"<tr[^>]*>(.*?)</tr>", html, re.S | re.I)
     records: list[dict[str, Any]] = []
-    for r in rows:
+    for r in re.findall(r"<tr[^>]*>(.*?)</tr>", html, re.S | re.I):
         cells = [
-            re.sub(r"<[^>]+>", "", c).strip()
+            re.sub(r"<[^>]+>", "", c).replace("&nbsp;", " ").strip()
             for c in re.findall(r"<td[^>]*>(.*?)</td>", r, re.S | re.I)
         ]
-        if len(cells) >= 5 and re.match(r"^\d{4}/\d{2}/\d{2}$", cells[0]):
+        if len(cells) >= 5 and re.fullmatch(r"\d{4}/\d{2}/\d{2}", cells[0]):
             records.append(
                 {
                     "date": cells[0].replace("/", "-"),
@@ -348,95 +408,99 @@ def fetch_ebroker_single_history(
 def fetch_stock_report(
     stock_meta: dict[str, Any],
     watch_brokers: list[dict[str, str]],
+    windows: list[int] | None = None,
     force: bool = False,
 ) -> dict[str, Any]:
+    win_list = normalize_windows(windows)
+    # Preserve order while deduplicating identical day lengths for backend fetching
+    unique_wins: list[int] = []
+    for w in win_list:
+        if w not in unique_wins:
+            unique_wins.append(w)
+
     stock_id = stock_meta["stock_id"]
     stock_name = stock_meta["stock_name"]
     broker_key = ",".join(sorted(b["id"] for b in watch_brokers))
-    cache_key = f"{stock_id}|{broker_key}"
+    win_key = ",".join(str(w) for w in win_list)
+    cache_key = f"{stock_id}|{broker_key}|{win_key}"
     now = time.time()
     if not force:
         cached = DIRECTORY.stock_cache.get(cache_key)
         if cached and (now - cached[0] < CACHE_TTL_SECONDS):
             return cached[1]
 
-    token = os.environ.get("FINMIND_TOKEN", "").strip() or None
     now_tw = dt.datetime.now(TW_TZ)
-    start_date = (now_tw.date() - dt.timedelta(days=40)).isoformat()
+    today_iso = now_tw.date().isoformat()
+    start_inst_iso = (now_tw.date() - dt.timedelta(days=35)).isoformat()
+    max_days = max(15, max(win_list))
+    kbar_count = max(40, max_days + 15)
 
+    # Batch 1: K-bar prices, 3 institutional investors, latest broker date
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-        f_price = pool.submit(
-            finmind_get,
-            FINMIND_V4_DATA,
-            {"dataset": "TaiwanStockPrice", "data_id": stock_id, "start_date": start_date},
-            token,
+        f_kbar = pool.submit(
+            ebroker_get, f"/Z/ZC/ZCW/CZKC1.djbcd?a={stock_id}&b=D&c={kbar_count}", 10, "utf-8"
         )
         f_inst = pool.submit(
-            finmind_get,
-            FINMIND_V4_DATA,
-            {
-                "dataset": "TaiwanStockInstitutionalInvestorsBuySell",
-                "data_id": stock_id,
-                "start_date": start_date,
-            },
-            token,
+            ebroker_get,
+            f"/z/zc/zcl/zcl.djhtm?a={stock_id}&c={start_inst_iso}&d={today_iso}",
+            10,
+            "big5",
         )
-        f_latest_date = pool.submit(fetch_ebroker_latest_date, stock_id)
+        f_latest = pool.submit(ebroker_get, f"/z/zc/zco/zco.djhtm?a={stock_id}", 10, "big5")
 
-        price_rows = sorted(f_price.result().get("data", []), key=lambda x: x["date"])
-        inst_rows = f_inst.result().get("data", [])
-        latest_broker_date = f_latest_date.result()
+        price_rows = parse_czkc1_kbar(f_kbar.result())
+        inst_map = parse_institutional_html(f_inst.result())
+        latest_html = f_latest.result()
 
     if not price_rows:
-        raise RuntimeError(f"查無 {stock_name} ({stock_id}) 近期股價資料")
+        raise RuntimeError(f"查無 {stock_name} ({stock_id}) 近期股價交易日資料")
 
+    if not stock_name or stock_name == stock_id:
+        nm = re.search(r"([^\s<>]+)\(\s*\d{4,6}[A-Za-z]?\s*\)", latest_html)
+        if nm:
+            stock_name = re.sub(r"主力進出比較圖|券商分點.*", "", nm.group(1)).strip() or stock_id
+
+    date_m = re.search(r"最後更新日[：:]\s*(\d{4})/(\d{2})/(\d{2})", latest_html)
     price_map = {r["date"]: r for r in price_rows}
     all_trading_dates = [r["date"] for r in price_rows]
     latest_price_date = all_trading_dates[-1]
-
-    if not latest_broker_date:
-        latest_broker_date = latest_price_date
+    latest_broker_date = (
+        f"{date_m.group(1)}-{date_m.group(2)}-{date_m.group(3)}" if date_m else latest_price_date
+    )
 
     broker_dates = [d for d in all_trading_dates if d <= latest_broker_date]
     if not broker_dates:
-        broker_dates = all_trading_dates[-10:]
+        broker_dates = all_trading_dates
 
-    inst_map: dict[str, dict[str, float]] = defaultdict(
-        lambda: {"foreign": 0.0, "trust": 0.0, "dealer": 0.0, "total": 0.0}
-    )
-    for row in inst_rows:
-        d = row["date"]
-        net_lots = (row.get("buy", 0) - row.get("sell", 0)) / 1000.0
-        name = row.get("name", "")
-        if name in ("Foreign_Investor", "Foreign_Dealer_Self"):
-            inst_map[d]["foreign"] += net_lots
-        elif name == "Investment_Trust":
-            inst_map[d]["trust"] += net_lots
-        elif name in ("Dealer", "Dealer_self", "Dealer_Hedging"):
-            inst_map[d]["dealer"] += net_lots
-        inst_map[d]["total"] += net_lots
+    # Range needed for watched broker single history
+    hist_dates = broker_dates[-max(10, max(win_list)) :]
+    hist_start = hist_dates[0]
+    hist_end = hist_dates[-1]
 
+    # Batch 2: Top 10 for each unique window + full-range history for each watched broker
     windows_data: dict[str, Any] = {}
     watch_hist_map: dict[str, list[dict[str, Any]]] = {}
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         win_futures: dict[int, tuple[list[str], concurrent.futures.Future]] = {}
-        for w in WINDOWS:
+        for w in unique_wins:
             w_dates = broker_dates[-w:]
             win_futures[w] = (
                 w_dates,
                 pool.submit(fetch_ebroker_top10, stock_id, w_dates[0], w_dates[-1]),
             )
+
         broker_futures: dict[str, concurrent.futures.Future] = {}
         for wb in watch_brokers:
             broker_futures[wb["id"]] = pool.submit(
-                fetch_ebroker_single_history, stock_id, wb["id"], wb["bhid"]
+                fetch_ebroker_single_history, stock_id, wb["id"], wb["bhid"], hist_start, hist_end
             )
 
         for w, (w_dates, fut) in win_futures.items():
             buyers, sellers = fut.result()
             windows_data[str(w)] = {
                 "days": len(w_dates),
+                "requested_days": w,
                 "start_date": w_dates[0],
                 "end_date": w_dates[-1],
                 "buyers": buyers,
@@ -466,7 +530,7 @@ def fetch_stock_report(
                 }
             )
         w_stats: dict[str, Any] = {}
-        for w in WINDOWS:
+        for w in unique_wins:
             w_dates = broker_dates[-w:]
             buy_sum = sum(hmap.get(d, {}).get("buy_lots", 0) for d in w_dates)
             sell_sum = sum(hmap.get(d, {}).get("sell_lots", 0) for d in w_dates)
@@ -515,10 +579,10 @@ def fetch_stock_report(
                 "date": d,
                 "close": r.get("close"),
                 "spread": r.get("spread"),
-                "volume_lots": round(r.get("Trading_Volume", 0) / 1000.0, 1),
-                "foreign_lots": round(inst["foreign"], 1) if inst else None,
-                "trust_lots": round(inst["trust"], 1) if inst else None,
-                "dealer_lots": round(inst["dealer"], 1) if inst else None,
+                "volume_lots": r.get("volume_lots", 0),
+                "foreign_lots": inst["foreign"] if inst else None,
+                "trust_lots": inst["trust"] if inst else None,
+                "dealer_lots": inst["dealer"] if inst else None,
             }
         )
 
@@ -533,8 +597,9 @@ def fetch_stock_report(
         "latest_close": latest_p.get("close"),
         "latest_spread": spread,
         "latest_pct_change": pct_change,
-        "latest_volume_lots": round(latest_p.get("Trading_Volume", 0) / 1000.0, 1),
-        "data_source": "公開券商分點 (eBrokerDJ) + FinMind API (股價/三大法人)",
+        "latest_volume_lots": latest_p.get("volume_lots", 0),
+        "window_days": win_list,
+        "data_source": "證交所 / 櫃買中心官方 OpenAPI + 公開券商分點 (eBrokerDJ)",
         "watch_brokers": watch_summary,
         "windows": windows_data,
         "recent_prices": recent_prices,
@@ -549,6 +614,7 @@ def handle_query_payload(body: dict[str, Any]) -> dict[str, Any]:
         raw_stocks = [s for s in re.split(r"[,，、\s;；\n]+", raw_stocks.strip()) if s]
     raw_brokers = body.get("watch_brokers") or DEFAULT_WATCH_BROKERS
     force = bool(body.get("force", False))
+    win_list = normalize_windows(body.get("windows"), body.get("w3"), body.get("w4"))
 
     resolved_brokers = [DIRECTORY.resolve_broker(b) for b in raw_brokers]
     seen_b: set[str] = set()
@@ -581,7 +647,7 @@ def handle_query_payload(body: dict[str, Any]) -> dict[str, Any]:
         if not meta:
             return q_str, None, f"找不到符合「{q_str}」的台股代號或名稱"
         try:
-            data = fetch_stock_report(meta, watch_brokers, force=force)
+            data = fetch_stock_report(meta, watch_brokers, windows=win_list, force=force)
             return q_str, data, None
         except Exception as exc:
             return q_str, None, f"{meta['stock_name']} ({meta['stock_id']}) 查詢失敗：{exc}"
@@ -597,6 +663,7 @@ def handle_query_payload(body: dict[str, Any]) -> dict[str, Any]:
 
     return {
         "updated_at_tw": dt.datetime.now(TW_TZ).strftime("%Y-%m-%d %H:%M:%S"),
+        "window_days": win_list,
         "watch_brokers": watch_brokers,
         "stocks": results,
         "errors": errors,
