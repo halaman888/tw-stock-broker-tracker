@@ -413,7 +413,18 @@
 
     const queries = state.stocks.map((s) => s.stock_id || s.stock_name || s.query);
 
+    const isGithubPages = window.location.hostname.endsWith(".github.io");
+
     try {
+      if (isGithubPages) {
+        const staticResp = await fetch(`./data/latest.json?t=${Date.now()}`);
+        if (!staticResp.ok) throw new Error("無法載入每日靜態分點資料檔");
+        const staticPayload = await staticResp.json();
+        applyPayload(staticPayload, true);
+        showToast("已載入 GitHub Pages 每日最新分點快照");
+        return;
+      }
+
       const resp = await fetch("/api/query", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -425,32 +436,19 @@
           force,
         }),
       });
-      if (resp.status === 404 || resp.status === 405) {
-        // Running on static host (GitHub Pages): fall back to daily prebuilt JSON
-        const staticResp = await fetch(`./data/latest.json?t=${Date.now()}`);
-        if (!staticResp.ok) throw new Error("無法載入每日靜態分點資料檔");
-        const staticPayload = await staticResp.json();
-        applyPayload(staticPayload, true);
-        showToast("已載入 GitHub Pages 每日最新分點快照");
-        return;
+      const text = await resp.text();
+      let payload = null;
+      try {
+        payload = JSON.parse(text);
+      } catch {
+        payload = null;
       }
-      const payload = await resp.json();
-      if (!resp.ok) throw new Error(payload.error || `伺服器錯誤 (${resp.status})`);
+      if (!resp.ok || !payload) {
+        throw new Error((payload && payload.error) || `API 回應異常 (HTTP ${resp.status})`);
+      }
       applyPayload(payload, false);
       showToast(`已更新 ${state.orderedIds.length} 檔股票分點資料`);
     } catch (err) {
-      // Network fallback to static snapshot if available
-      try {
-        const staticResp = await fetch(`./data/latest.json?t=${Date.now()}`);
-        if (staticResp.ok) {
-          const staticPayload = await staticResp.json();
-          applyPayload(staticPayload, true);
-          showToast("已載入每日靜態分點快照");
-          return;
-        }
-      } catch {
-        // ignore
-      }
       showError(`更新失敗：${err.message}`);
     } finally {
       state.loading = false;
