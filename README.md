@@ -26,6 +26,6 @@
 
 ### 4. 本機執行
 ```bash
-python3 server.py --port 8080
+python3 scripts/local_server.py --port 8080
 ```
 開啟 `http://localhost:8080` 即可使用。

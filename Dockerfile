@@ -3,4 +3,4 @@ WORKDIR /app
 COPY . .
 ENV PORT=8080
 EXPOSE 8080
-CMD ["python3", "server.py", "--host", "0.0.0.0"]
+CMD ["python3", "scripts/local_server.py", "--host", "0.0.0.0"]

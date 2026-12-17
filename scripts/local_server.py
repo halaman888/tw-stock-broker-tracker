@@ -12,15 +12,19 @@ import datetime as dt
 import json
 import mimetypes
 import os
+import sys
 import threading
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
 from broker_core import DIRECTORY, TW_TZ, handle_query_payload
 
-BASE_DIR = Path(__file__).resolve().parent
 PUBLIC_DIR = BASE_DIR / "public"
 if not PUBLIC_DIR.exists():
     PUBLIC_DIR = BASE_DIR / "static"
